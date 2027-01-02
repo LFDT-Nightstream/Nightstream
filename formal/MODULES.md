@@ -23,6 +23,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [IVC.lean](ProtogaLattice/Claims/IVC.lean): IVC for one step function
 * [Nebula.lean](ProtogaLattice/Claims/Nebula.lean): Nebula memory checking
 * [Security.lean](ProtogaLattice/Claims/Security.lean): Deployed security, reductions and open obligations
+* [TwoAccumulator.lean](ProtogaLattice/Claims/TwoAccumulator.lean): Two-accumulator refresh: step, run, scheme, instance, one fold, long runs, the certificate log, variant R, step circuits and the earlier reader
 
 `ProtogaLattice/Claims/CCS/`
 
@@ -134,7 +135,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 `ProtogaLattice/Claims/Security/Open/`
 
 * [Compiler.lean](ProtogaLattice/Claims/Security/Open/Compiler.lean): Cost propositions for the single-function compiler
-* [Cost.lean](ProtogaLattice/Claims/Security/Open/Cost.lean): Cost propositions for the single-function v1 lane
+* [Cost.lean](ProtogaLattice/Claims/Security/Open/Cost.lean): Cost propositions for the single-function v1 lane and for the extractors of variants L and R
 * [Security.lean](ProtogaLattice/Claims/Security/Open/Security.lean): Open computational security obligations for the v1 fold
 
 `ProtogaLattice/Claims/Security/Reductions/`
@@ -150,6 +151,38 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [QueryTransfer.lean](ProtogaLattice/Claims/Security/Reductions/QueryTransfer.lean): Sampling and query transfer
 * [RecursiveUpdate.lean](ProtogaLattice/Claims/Security/Reductions/RecursiveUpdate.lean): Recursive record updates and closure
 
+`ProtogaLattice/Claims/TwoAccumulator/`
+
+* [AccumulationStep.lean](ProtogaLattice/Claims/TwoAccumulator/AccumulationStep.lean): Hash accumulation step: knowledge soundness as a game and compiled over one permutation
+* [Certificate.lean](ProtogaLattice/Claims/TwoAccumulator/Certificate.lean): Two-slot IVC with a hash certificate log, variant L: long runs, the final check's calls and completeness
+* [Chain.lean](ProtogaLattice/Claims/TwoAccumulator/Chain.lean): The two-slot run on the lane cube: extraction over light and refresh folds, and the honest tree
+* [Classes.lean](ProtogaLattice/Claims/TwoAccumulator/Classes.lean): Machine classes at which the class hypotheses of the two-slot knowledge claims hold
+* [CompressionRuns.lean](ProtogaLattice/Claims/TwoAccumulator/CompressionRuns.lean): Two-slot IVC, variant R: the compression games as runs, with the oracle sampled
+* [Coverage.lean](ProtogaLattice/Claims/TwoAccumulator/Coverage.lean): Trace coverage: its two limits and the reverse walk's loss under it
+* [DirectClose.lean](ProtogaLattice/Claims/TwoAccumulator/DirectClose.lean): Two-slot IVC, variant R: the direct close, a final proof with no tail certificate and no lattice witness
+* [DirectCloseAccHonest.lean](ProtogaLattice/Claims/TwoAccumulator/DirectCloseAccHonest.lean): Two-slot IVC, variant R: the honest prover of the direct close past the first refresh
+* [DirectCloseAccSetup.lean](ProtogaLattice/Claims/TwoAccumulator/DirectCloseAccSetup.lean): Two-slot IVC, variant R: the constructed setup of the direct close past the first refresh
+* [DirectCloseCoin.lean](ProtogaLattice/Claims/TwoAccumulator/DirectCloseCoin.lean): Two-slot IVC, variant R: the compact game of the direct close with drawn positions
+* [DirectCloseCoinEvery.lean](ProtogaLattice/Claims/TwoAccumulator/DirectCloseCoinEvery.lean): Two-slot IVC, variant R: the game of the direct close with drawn positions, for every prover
+* [DirectCloseCompact.lean](ProtogaLattice/Claims/TwoAccumulator/DirectCloseCompact.lean): Two-slot IVC, variant R: the compact compression game of the direct close
+* [DirectCloseCompression.lean](ProtogaLattice/Claims/TwoAccumulator/DirectCloseCompression.lean): Two-slot IVC, variant R: the compression game of the direct close
+* [DirectCloseSetup.lean](ProtogaLattice/Claims/TwoAccumulator/DirectCloseSetup.lean): Two-slot IVC, variant R: the constructed setup of the direct close with drawn positions
+* [FoldKnowledge.lean](ProtogaLattice/Claims/TwoAccumulator/FoldKnowledge.lean): One fold of the two-slot IVC: extraction from trees and the open step to `Assumption1`
+* [Instance.lean](ProtogaLattice/Claims/TwoAccumulator/Instance.lean): The two-slot IVC over the lane steps: state hash, knowledge soundness and completeness
+* [LongRun.lean](ProtogaLattice/Claims/TwoAccumulator/LongRun.lean): Long runs of the two-slot IVC from the additive knowledge assumption on one fold
+* [OpenLimits.lean](ProtogaLattice/Claims/TwoAccumulator/OpenLimits.lean): The open propositions of variant R and of the fixed sponges: where each holds trivially and what refutes it
+* [Parameters.lean](ProtogaLattice/Claims/TwoAccumulator/Parameters.lean): Norm bounds of the two-slot schedule at `T = 128` and cap `64`
+* [Reader.lean](ProtogaLattice/Claims/TwoAccumulator/Reader.lean): Two-slot reader: inversion, acceptance, round trip and the light lane step
+* [Refresh.lean](ProtogaLattice/Claims/TwoAccumulator/Refresh.lean): The refresh step on the lane cube: counting, completeness and extraction from a tree
+* [RefreshVerifier.lean](ProtogaLattice/Claims/TwoAccumulator/RefreshVerifier.lean): The executable refresh verifier: its specification, the honest step and proofs of the other kind
+* [ReverseWalk.lean](ProtogaLattice/Claims/TwoAccumulator/ReverseWalk.lean): Reverse walk: read cost, loss, stage comparison and predecessor openings
+* [Schedule.lean](ProtogaLattice/Claims/TwoAccumulator/Schedule.lean): Two-slot schedule: depth bounds and the refresh of the refresh slot
+* [Scheme.lean](ProtogaLattice/Claims/TwoAccumulator/Scheme.lean): The two-slot IVC scheme: what its fold verifier accepts and the schedule it enforces
+* [SlotCompression.lean](ProtogaLattice/Claims/TwoAccumulator/SlotCompression.lean): Two-slot IVC, variant R: the compression argument in place of the two lattice slot witnesses
+* [StepCircuit.lean](ProtogaLattice/Claims/TwoAccumulator/StepCircuit.lean): The two step circuits of the two-slot IVC at v1: soundness, completeness and sizes
+* [VariantR.lean](ProtogaLattice/Claims/TwoAccumulator/VariantR.lean): Two-slot IVC with a certificate at each refresh, variant R: the ideal scheme's knowledge soundness, and what is proved of the deployed scheme
+* [Work.lean](ProtogaLattice/Claims/TwoAccumulator/Work.lean): Two-slot reader and recorder: linear work bounds
+
 `ProtogaLattice/Foundations/Commitments/`
 
 * [Ajtai.lean](ProtogaLattice/Foundations/Commitments/Ajtai.lean): Ajtai commitments, binding and relaxed binding
@@ -162,6 +195,12 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Basic.lean](ProtogaLattice/Foundations/Field/Fq2/Basic.lean): The executable field `F_{q^2} = ℤ_q[u]/(u^2 − r)`
 * [Field.lean](ProtogaLattice/Foundations/Field/Fq2/Field.lean): The executable field computes `F_{q^2}`
 * [Wide.lean](ProtogaLattice/Foundations/Field/Fq2/Wide.lean): Wide reduction and carries for extension-field products
+
+`ProtogaLattice/Foundations/Field/Fq4/`
+
+* [Basic.lean](ProtogaLattice/Foundations/Field/Fq4/Basic.lean): The executable field `F_{q^4} = F_{q^2}[v]/(v^2 − u)`
+* [Field.lean](ProtogaLattice/Foundations/Field/Fq4/Field.lean): The executable field computes `F_{q^4}`
+* [Tower.lean](ProtogaLattice/Foundations/Field/Fq4/Tower.lean): `F_{q^4}` as a quadratic extension of `F_{q^2}`
 
 `ProtogaLattice/Foundations/Norms/`
 
@@ -245,6 +284,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Ext.lean](ProtogaLattice/Implementation/Circuits/Gadgets/Ext.lean): Arithmetic in `E = F_q[u]/(u² − r)` as a formal circuit
 * [Field.lean](ProtogaLattice/Implementation/Circuits/Gadgets/Field.lean): Field gadgets: a bit, an equality, a zero test, a nonzero test and a selection
 * [Gadgets.lean](ProtogaLattice/Implementation/Circuits/Gadgets/Gadgets.lean): One circuit per index, and scaling by a bit
+* [KExpr.lean](ProtogaLattice/Implementation/Circuits/Gadgets/KExpr.lean): Formulas over `K` as formal circuits
 * [KaratsubaBasis.lean](ProtogaLattice/Implementation/Circuits/Gadgets/KaratsubaBasis.lean): Change of basis for Karatsuba witness coordinates
 * [KaratsubaFill.lean](ProtogaLattice/Implementation/Circuits/Gadgets/KaratsubaFill.lean): Witness construction in Karatsuba coordinates
 * [LaneBaseDot.lean](ProtogaLattice/Implementation/Circuits/Gadgets/LaneBaseDot.lean): Inner products of extension-field and base-field coordinates
@@ -254,7 +294,11 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [RingMul.lean](ProtogaLattice/Implementation/Circuits/Gadgets/RingMul.lean): Products in `R_q = F_q[X]/(X^N + 1)` as a formal circuit
 * [Sampler.lean](ProtogaLattice/Implementation/Circuits/Gadgets/Sampler.lean): The sampler of `C`: SuperNeo's wide reduction
 * [Sponge.lean](ProtogaLattice/Implementation/Circuits/Gadgets/Sponge.lean): DR-008's duplex sponge as a formal circuit
+* [SpongeGen.lean](ProtogaLattice/Implementation/Circuits/Gadgets/SpongeGen.lean): The duplex sponge's gadgets against the specification's sponge on Poseidon2
 * [SumCheck.lean](ProtogaLattice/Implementation/Circuits/Gadgets/SumCheck.lean): The sum-check verifier over `E` as formal circuits
+* [Ternary.lean](ProtogaLattice/Implementation/Circuits/Gadgets/Ternary.lean): A squeezed element as a position of a hash tree
+* [Tower4.lean](ProtogaLattice/Implementation/Circuits/Gadgets/Tower4.lean): Arithmetic in `K = F_{q^2}[v]/(v² − u)` as formal circuits
+* [TreePath.lean](ProtogaLattice/Implementation/Circuits/Gadgets/TreePath.lean): An authentication path of a sponge tree as a formal circuit
 
 `ProtogaLattice/Implementation/Circuits/Lane/`
 
@@ -563,6 +607,23 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 * [Transition.lean](ProtogaLattice/Implementation/FPrime/Stack/Transition.lean): `F'`'s scalings, its guard and its state forms
 
+`ProtogaLattice/Implementation/FPrime/TwoSlot/`
+
+* [AccVerifier.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/AccVerifier.lean): The compiled accumulation verifier as a formal circuit
+* [CCS.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/CCS.lean): The two-slot step circuits' CCS reads through its link rows
+* [CloseLane.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/CloseLane.lean): The closing lane of variant R, as a formal circuit
+* [Layout.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/Layout.lean): The two-slot step circuits as CCS data, and their layouts
+* [Light.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/Light.lean): The light fold verifier of the two-slot step circuit
+* [RLayout.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RLayout.lean): The step circuits of variant R as CCS data, and their layouts
+* [RStep.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RStep.lean): The step circuit of variant R over a fold verifier of its kind, as a formal circuit
+* [RStepIdeal.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RStepIdeal.lean): The refresh kind's update of the ideal step circuit of variant R
+* [RefreshCheck.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RefreshCheck.lean): The refresh step's checks on the lane cube, as formal circuits
+* [RefreshFold.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RefreshFold.lean): The refresh step's fold of `K + 1` instances, as a formal circuit
+* [RefreshGadget.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RefreshGadget.lean): The refresh fold verifier of the two-slot step circuit
+* [RefreshTranscript.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RefreshTranscript.lean): The refresh step's transcript on the lane cube, as a formal circuit
+* [RefreshVerifier.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/RefreshVerifier.lean): The refresh step on the lane cube: its verifier as a formal circuit
+* [Transition.lean](ProtogaLattice/Implementation/FPrime/TwoSlot/Transition.lean): The two-slot step circuit over a fold verifier of its kind, as a formal circuit
+
 `ProtogaLattice/Implementation/Folding/Boot/Computation/`
 
 * [Basic.lean](ProtogaLattice/Implementation/Folding/Boot/Computation/Basic.lean): PGL-Boot on the homogenized accumulator, executable
@@ -585,6 +646,8 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Gate.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Gate.lean): Four-point recovery for sparse seventh-power gates
 * [Layout.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Layout.lean): DR-030: the layout, its decoding and encoding, and the ring entries, executable
 * [Prover.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Prover.lean): DR-030: the honest prover on the lane cube, executable
+* [RefreshStep.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/RefreshStep.lean): The refresh step on the lane cube, non-interactive: the transcript, the proof and the verifier
+* [RefreshStepSpec.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/RefreshStepSpec.lean): The refresh step on the lane cube, non-interactive: what its verifier accepts, and its prover
 * [ReplyFork.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/ReplyFork.lean): Prefix-consistent byte replies at one lane transcript request
 * [Rounds.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Rounds.lean): DR-030: the accumulator's term on the lane cube, in the coefficient and the position rounds
 * [Run.lean](ProtogaLattice/Implementation/Folding/Lane/Computation/Run.lean): DR-030: the honest run on the lane cube, steps through DR-008's transcript
@@ -677,6 +740,14 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Step.lean](ProtogaLattice/Implementation/Folding/Stack/Computation/Step.lean): The step's proof, its bytes and its pattern
 * [StepSpec.lean](ProtogaLattice/Implementation/Folding/Stack/Computation/StepSpec.lean): The step's proof decodes from its encoding, and the prover it denotes
 * [Twist.lean](ProtogaLattice/Implementation/Folding/Stack/Computation/Twist.lean): The stacked step's ring twist, executable
+
+`ProtogaLattice/Implementation/Folding/TwoSlot/`
+
+* [Blocks.lean](ProtogaLattice/Implementation/Folding/TwoSlot/Blocks.lean): Materialized v1 openings and balanced reset of the selected slot
+* [Capture.lean](ProtogaLattice/Implementation/Folding/TwoSlot/Capture.lean): Recording post-fold openings and recovering every honest input
+* [History.lean](ProtogaLattice/Implementation/Folding/TwoSlot/History.lean): Forward extraction from private mixed openings and separate public frames
+* [Inverse.lean](ProtogaLattice/Implementation/Folding/TwoSlot/Inverse.lean): Executable inversion of nonzero v1 challenges
+* [Step.lean](ProtogaLattice/Implementation/Folding/TwoSlot/Step.lean): Recovering and checking an opening from one mixed output
 
 `ProtogaLattice/Implementation/Folding/V1/`
 
@@ -1002,6 +1073,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [BytePipelineCost.lean](ProtogaLattice/Implementation/Machines/Cost/BytePipelineCost.lean): Resource bounds for composing finite byte-stack programs
 * [Lane.lean](ProtogaLattice/Implementation/Machines/Cost/Lane.lean): Machine inputs and cost bounds for the v1 lane
 * [MapBytePrefixTime.lean](ProtogaLattice/Implementation/Machines/Cost/MapBytePrefixTime.lean): Polynomial running time for transforming a delimited byte prefix
+* [ProfileSequence.lean](ProtogaLattice/Implementation/Machines/Cost/ProfileSequence.lean): Sequential composition and pairing of machines within profiles
 * [RandomizedTime.lean](ProtogaLattice/Implementation/Machines/Cost/RandomizedTime.lean): Expected Turing-machine time on finite random tapes
 * [TM2Trace.lean](ProtogaLattice/Implementation/Machines/Cost/TM2Trace.lean): Compositional `StateTransition.EvalsToInTime` trace helpers for `FinTM2`
 
@@ -1082,6 +1154,10 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [WitnessEncoding.lean](ProtogaLattice/Implementation/Nebula/Circuit/WitnessEncoding.lean): The word vector of a memory step witness
 * [WitnessWords.lean](ProtogaLattice/Implementation/Nebula/Circuit/WitnessWords.lean): The word layout of one memory step's witness
 
+`ProtogaLattice/Implementation/Transcript/`
+
+* [HashTree.lean](ProtogaLattice/Implementation/Transcript/HashTree.lean): The hash tree's tags on DR-008's sponge over `F_q`
+
 `ProtogaLattice/Implementation/Transcript/Encoding/`
 
 * [Bytes.lean](ProtogaLattice/Implementation/Transcript/Encoding/Bytes.lean): Byte interfaces of the executable ring: codecs and challenges from field elements
@@ -1109,6 +1185,92 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Rotation.lean](ProtogaLattice/Implementation/Transcript/Keccak/Machine/Rotation.lean): Rotating a Keccak lane with eight byte registers (FIPS 202 Algorithms 1–2)
 * [RoundMachine.lean](ProtogaLattice/Implementation/Transcript/Keccak/Machine/RoundMachine.lean): Byte machine for Keccak-f[1600] rounds
 
+`ProtogaLattice/Proofs/Accumulation/Hash/`
+
+* [Agreement.lean](ProtogaLattice/Proofs/Accumulation/Hash/Agreement.lean): Mutual correlated agreement for the accumulation step's fold
+* [AgreementInstance.lean](ProtogaLattice/Proofs/Accumulation/Hash/AgreementInstance.lean): The v1 agreement hypothesis for the accumulation relation's code
+* [BaseWord.lean](ProtogaLattice/Proofs/Accumulation/Hash/BaseWord.lean): The base-word lemma on the cube
+* [BundleRounds.lean](ProtogaLattice/Proofs/Accumulation/Hash/BundleRounds.lean): The true rounds of a bundled system's sum
+* [CCS.lean](ProtogaLattice/Proofs/Accumulation/Hash/CCS.lean): A CCS holds exactly when its system of polynomial equations does
+* [CloseConsistency.lean](ProtogaLattice/Proofs/Accumulation/Hash/CloseConsistency.lean): The claims on an accumulator as one linear form in its coefficients and one opening of its message
+* [CloseConsistencyV1.lean](ProtogaLattice/Proofs/Accumulation/Hash/CloseConsistencyV1.lean): The check on the two tables at v1
+* [Code.lean](ProtogaLattice/Proofs/Accumulation/Hash/Code.lean): Reading a code on the cube keeps its words and its distance
+* [Decider.lean](ProtogaLattice/Proofs/Accumulation/Hash/Decider.lean): The decider accepts exactly the accumulation relation
+* [Degree.lean](ProtogaLattice/Proofs/Accumulation/Hash/Degree.lean): The degree of a CCS's system of polynomial equations
+* [EncodeWeights.lean](ProtogaLattice/Proofs/Accumulation/Hash/EncodeWeights.lean): The claims on a codeword as linear forms in its message
+* [EquationSystem.lean](ProtogaLattice/Proofs/Accumulation/Hash/EquationSystem.lean): Polynomial equation systems: the bundled form
+* [Family.lean](ProtogaLattice/Proofs/Accumulation/Hash/Family.lean): Padded families of instances
+* [Fields.lean](ProtogaLattice/Proofs/Accumulation/Hash/Fields.lean): The two-field accumulation relation and the base code
+* [FirstRound.lean](ProtogaLattice/Proofs/Accumulation/Hash/FirstRound.lean): The true rounds of the first sum-check and their degree
+* [Game.lean](ProtogaLattice/Proofs/Accumulation/Hash/Game.lean): The accumulation step's game: its bad sets, its verifier and its honest prover
+* [Instance.lean](ProtogaLattice/Proofs/Accumulation/Hash/Instance.lean): The instantiated accumulation relation, unfolded
+* [PartialFold.lean](ProtogaLattice/Proofs/Accumulation/Hash/PartialFold.lean): Partial folds: one challenge at a time
+* [PartialSum.lean](ProtogaLattice/Proofs/Accumulation/Hash/PartialSum.lean): Partial sums over the cube and their round functions
+* [PolyFn.lean](ProtogaLattice/Proofs/Accumulation/Hash/PolyFn.lean): Polynomial functions of bounded degree: closure and the root count
+* [Prover.lean](ProtogaLattice/Proofs/Accumulation/Hash/Prover.lean): The honest prover of one accumulation step passes the decision
+* [Relation.lean](ProtogaLattice/Proofs/Accumulation/Hash/Relation.lean): The accumulation relation: its claims and the claims that enter it
+* [RoundSound.lean](ProtogaLattice/Proofs/Accumulation/Hash/RoundSound.lean): One round of each sum-check, without probability
+* [SecondRound.lean](ProtogaLattice/Proofs/Accumulation/Hash/SecondRound.lean): The true rounds of the second sum-check and their degree
+* [Step.lean](ProtogaLattice/Proofs/Accumulation/Hash/Step.lean): Completeness of the algebra of one accumulation step
+* [SystematicConsistency.lean](ProtogaLattice/Proofs/Accumulation/Hash/SystematicConsistency.lean): A message and its interpolant's coefficients, tied at one random point
+* [WeightStructure.lean](ProtogaLattice/Proofs/Accumulation/Hash/WeightStructure.lean): The structure of the weight tables: which of them a sum-check can replace
+* [WeightTableCost.lean](ProtogaLattice/Proofs/Accumulation/Hash/WeightTableCost.lean): The verifier's cost of the weight tables, in multiplications
+
+`ProtogaLattice/Proofs/Accumulation/Hash/CertificateLog/`
+
+* [Bound.lean](ProtogaLattice/Proofs/Accumulation/Hash/CertificateLog/Bound.lean): A chain of certificates is sound within the step's bound a certificate
+* [Chain.lean](ProtogaLattice/Proofs/Accumulation/Hash/CertificateLog/Chain.lean): The chain of certificates: the calls of its check, and extraction along it
+* [Complete.lean](ProtogaLattice/Proofs/Accumulation/Hash/CertificateLog/Complete.lean): Completeness of the chain of certificates
+* [FirstFail.lean](ProtogaLattice/Proofs/Accumulation/Hash/CertificateLog/FirstFail.lean): One adversary for the first failing certificate: no factor in the number of certificates
+* [Trace.lean](ProtogaLattice/Proofs/Accumulation/Hash/CertificateLog/Trace.lean): Repeating known queries changes neither the escapes nor the words read
+
+`ProtogaLattice/Proofs/Accumulation/Hash/Compiled/`
+
+* [Bridge.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Bridge.lean): A failure of the compiled step is a squeeze event of the run
+* [Complete.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Complete.lean): Completeness of the compiled step
+* [Count.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Count.lean): Counting the squeezed lists that decode to a bad draw
+* [Event.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Event.lean): A stage's bad squeeze is a squeeze event of the run
+* [Fixed.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Fixed.lean): The bad set of a squeeze is fixed when the squeeze is made
+* [Link.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Link.lean): An accepted proof of the compiled step is a play of the step's game
+* [OnSystem.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/OnSystem.lean): The compiled verifier reads the equation system through the dummy claim alone
+* [Parse.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Parse.lean): The absorbed blocks name one stage of the compiled transcript
+* [Path.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Path.lean): The path of the step's game that an accepting transcript follows
+* [Play.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Play.lean): Playing the step's game against challenges that are functions of the messages
+* [Prover.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Prover.lean): The compiled verifier accepts the honest prover's output
+* [ProverQueries.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/ProverQueries.lean): The honest prover of the compiled step within a number of calls
+* [QueryBound.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/QueryBound.lean): The compiled verifier's permutation calls
+* [Relaxed.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Relaxed.lean): The relaxed decider of the compiled step
+* [Sound.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Sound.lean): Knowledge soundness of the compiled step over one permutation
+* [Stage.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Stage.lean): Stages of the compiled transcript: their operations
+* [Target.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Target.lean): The game and the failure event of the compiled step
+* [Transcript.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Transcript.lean): The compiled step's transcript: its calls and its squeezes
+* [Verifier.lean](ProtogaLattice/Proofs/Accumulation/Hash/Compiled/Verifier.lean): The compiled verifier's run and its calls
+
+`ProtogaLattice/Proofs/Accumulation/Hash/Proximity/`
+
+* [V1.lean](ProtogaLattice/Proofs/Accumulation/Hash/Proximity/V1.lean): Mutual correlated agreement of the accumulation relation's code at v1, proved
+
+`ProtogaLattice/Proofs/Accumulation/Hash/Sound/`
+
+* [Bound.lean](ProtogaLattice/Proofs/Accumulation/Hash/Sound/Bound.lean): Knowledge soundness of one step of hash-based accumulation, as an interactive game
+* [Extract.lean](ProtogaLattice/Proofs/Accumulation/Hash/Sound/Extract.lean): What the extractor of the accumulation step returns
+* [FirstZeroCheck.lean](ProtogaLattice/Proofs/Accumulation/Hash/Sound/FirstZeroCheck.lean): The zero-check of the first sum-check
+* [Fresh.lean](ProtogaLattice/Proofs/Accumulation/Hash/Sound/Fresh.lean): The fresh instances' zero-check
+* [Invariant.lean](ProtogaLattice/Proofs/Accumulation/Hash/Sound/Invariant.lean): The invariant of the first sum-check of hash-based accumulation
+* [SecondZeroCheck.lean](ProtogaLattice/Proofs/Accumulation/Hash/Sound/SecondZeroCheck.lean): The zero-check of the second sum-check
+* [Shift.lean](ProtogaLattice/Proofs/Accumulation/Hash/Sound/Shift.lean): The shift queries
+* [ZeroCheck.lean](ProtogaLattice/Proofs/Accumulation/Hash/Sound/ZeroCheck.lean): A non-zero family folds to zero at few challenges
+
+`ProtogaLattice/Proofs/Accumulation/Hash/SpotDecider/`
+
+* [Coins.lean](ProtogaLattice/Proofs/Accumulation/Hash/SpotDecider/Coins.lean): The spot check at positions that a verifier draws
+* [CommittedRoot.lean](ProtogaLattice/Proofs/Accumulation/Hash/SpotDecider/CommittedRoot.lean): A prover that recomputed a commitment has fixed its root
+* [Count.lean](ProtogaLattice/Proofs/Accumulation/Hash/SpotDecider/Count.lean): The spot-check decider: one named input, its bad lists and its escape sets, counted
+* [Event.lean](ProtogaLattice/Proofs/Accumulation/Hash/SpotDecider/Event.lean): The spot-check decider: an accepted far message is a squeeze event
+* [RootTouch.lean](ProtogaLattice/Proofs/Accumulation/Hash/SpotDecider/RootTouch.lean): One query fixes a root
+* [Sound.lean](ProtogaLattice/Proofs/Accumulation/Hash/SpotDecider/Sound.lean): Soundness of the spot-check decider over one permutation
+* [Verifier.lean](ProtogaLattice/Proofs/Accumulation/Hash/SpotDecider/Verifier.lean): The spot-check decider: its run, its calls and its completeness
+
 `ProtogaLattice/Proofs/CCS/Computation/`
 
 * [Fresh.lean](ProtogaLattice/Proofs/CCS/Computation/Fresh.lean): An honest fresh witness is in the fresh relation
@@ -1117,11 +1279,15 @@ Every Lean module of the package by folder, with the title of its module docstri
 `ProtogaLattice/Proofs/Circuits/Assembly/`
 
 * [Bridge.lean](ProtogaLattice/Proofs/Circuits/Assembly/Bridge.lean): The bridge from a program's rows to v1's CCS
+* [CellBound.lean](ProtogaLattice/Proofs/Circuits/Assembly/CellBound.lean): A compiled CCS's words from the terms of its rows
 * [ChainApp.lean](ProtogaLattice/Proofs/Circuits/Assembly/ChainApp.lean): v1's reference application
+* [ChainAppUnique.lean](ProtogaLattice/Proofs/Circuits/Assembly/ChainAppUnique.lean): The reference application has one witness a state
 
 `ProtogaLattice/Proofs/Circuits/Gadgets/`
 
 * [GadgetSize.lean](ProtogaLattice/Proofs/Circuits/Gadgets/GadgetSize.lean): The gadgets' sizes
+* [KExpr.lean](ProtogaLattice/Proofs/Circuits/Gadgets/KExpr.lean): Formulas over `K` as circuits: values, assumptions and preconditions
+* [Tower4.lean](ProtogaLattice/Proofs/Circuits/Gadgets/Tower4.lean): The gadgets of `K = F_{q^4}`: sizes and products in the field
 
 `ProtogaLattice/Proofs/Circuits/Lane/`
 
@@ -1442,6 +1608,24 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 * [Rounds.lean](ProtogaLattice/Proofs/Compression/Argument/Rounds.lean): Sum-checks on the decoded kind-15 argument
 
+`ProtogaLattice/Proofs/Compression/Commit/`
+
+* [Ajtai.lean](ProtogaLattice/Proofs/Compression/Commit/Ajtai.lean): The commitment of the committed game as a function, and binding with the norm bound
+* [AlignedLift.lean](ProtogaLattice/Proofs/Compression/Commit/AlignedLift.lean): The lift, split: the path across a map of the trees, and the order of extraction
+* [Checkpoints.lean](ProtogaLattice/Proofs/Compression/Commit/Checkpoints.lean): A protocol with a bounded number of later commitments, and what explains an accepted path
+* [CodableProtocol.lean](ProtogaLattice/Proofs/Compression/Commit/CodableProtocol.lean): When the committed game of a protocol has a codec
+* [Composition.lean](ProtogaLattice/Proofs/Compression/Commit/Composition.lean): From the table game to the final verifier: the lift and the composition
+* [Embed.lean](ProtogaLattice/Proofs/Compression/Commit/Embed.lean): A prover of one game as a prover of another, along a map of the trees
+* [Extraction.lean](ProtogaLattice/Proofs/Compression/Commit/Extraction.lean): The assumption on the opening argument: one named rewinding strategy, with the kernel term
+* [FinalVerifier.lean](ProtogaLattice/Proofs/Compression/Commit/FinalVerifier.lean): The final verifier of a committed protocol, and its Fiat-Shamir step
+* [PublicGame.lean](ProtogaLattice/Proofs/Compression/Commit/PublicGame.lean): Games with public messages over hidden tables, as committed protocols
+* [PublicGameEmb.lean](ProtogaLattice/Proofs/Compression/Commit/PublicGameEmb.lean): The committed protocol of a game with public messages, mapped into the game
+* [PublicGameReads.lean](ProtogaLattice/Proofs/Compression/Commit/PublicGameReads.lean): The committed protocol of a game with public messages: its messages are its tables
+* [Rejecting.lean](ProtogaLattice/Proofs/Compression/Commit/Rejecting.lean): A committed game that accepts nothing: the four statements hold at errors 0
+* [Rewind.lean](ProtogaLattice/Proofs/Compression/Commit/Rewind.lean): Rewinding access to a state-restoration prover
+* [TableReader.lean](ProtogaLattice/Proofs/Compression/Commit/TableReader.lean): An opening argument that reads the tables off the commitments
+* [TwoCheckpoint.lean](ProtogaLattice/Proofs/Compression/Commit/TwoCheckpoint.lean): The opening argument with a second commitment after the first coins: an extension, assumed
+
 `ProtogaLattice/Proofs/Compression/Files/`
 
 * [Budget.lean](ProtogaLattice/Proofs/Compression/Files/Budget.lean): Output budgets for registered kind-15 files
@@ -1449,21 +1633,82 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 `ProtogaLattice/Proofs/Compression/Fresh/Direct/`
 
+* [AccRegisterBatch.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/AccRegisterBatch.lean): The batch of a register with a first table: a member of linear claims
 * [Assignment.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Assignment.lean): Direct-assignment fresh-only compression under a fixed witness
 * [CompactCompression.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactCompression.lean): Compression and extraction for compact folding histories
 * [CompactDirect.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactDirect.lean): Direct one-step witnesses bound to the compact public state
 * [CompactLane.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactLane.lean): Recursive verification and history extraction with the compact accumulator
 * [CompactRegistered.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CompactRegistered.lean): Compact and v1 witnesses for a registered lane
+* [Complete.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Complete.lean): Completeness of the direct fresh game as a game
 * [Composition.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Composition.lean): Joint extraction from batched direct-assignment sum-checks
+* [CubeCells.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CubeCells.lean): Cube cells: a table that holds the cubes of a table that clears a batch
+* [CubeLayout.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CubeLayout.lean): A sparse layout of cube cells
+* [CubeRows.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CubeRows.lean): Cube cells: rows of degree three for a batch whose rows hold a seventh power
+* [CubedAccRegister.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CubedAccRegister.lean): The batch of the register with a first table, with cubes of both kinds of value
+* [CubedBundle.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CubedBundle.lean): The bundled sum of a CCS with a table of cubes
+* [CubedRegister.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/CubedRegister.lean): The batches of the register with cube members
+* [EqTieRows.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/EqTieRows.lean): Tie rows: a committed table of `eq(τ, ·)` for a committed point `τ`
 * [Joint.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/Joint.lean): Joint application and memory at the direct one-step checkpoint
+* [PairMain.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/PairMain.lean): The scalar main sum-check on two committed tables
+* [PairMasked.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/PairMasked.lean): The main sum-check on two committed tables with weights set to zero on cells of the first
+* [PairPath.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/PairPath.lean): The main sum-check on two committed tables along a path, and weights over aligned blocks
+* [RegisterBatch.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisterBatch.lean): The batch of a register: two shared lanes, a lane of rows and a clear check
+* [RegisterCubeCells.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisterCubeCells.lean): The cube cells of the register's batch
 * [RegisteredLanes.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisteredLanes.lean): Joint direct-assignment extraction for any number of registered lanes
 * [RegisteredRows.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/RegisteredRows.lean): Direct-assignment rows for any number of registered lanes
+* [SeventhCount.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SeventhCount.lean): The rows of a compiled circuit with a seventh power
+* [SharedClaim.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SharedClaim.lean): One sum-check for a direct batch and a side claim
+* [SharedClaimComplete.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SharedClaimComplete.lean): Completeness of the one sum-check for a direct batch and a side claim
+* [SharedClaimEnds.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SharedClaimEnds.lean): The shared sum-check's public result has a point of the table's length
+* [SharedClaimPlan.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SharedClaimPlan.lean): The honest prover's messages in the one sum-check for a direct batch and a side claim
+* [SharedClaimPublic.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SharedClaimPublic.lean): The shared sum-check as a game with public messages
+* [SharedLane.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SharedLane.lean): A shared lane: every slot of one CCS as one lane of the direct fresh game
+* [SharedLaneForm.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SharedLaneForm.lean): The shared lane's forms: what the verifier evaluates
+* [SharedTable.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SharedTable.lean): The shared sum-check reads its table below `2^w` alone
+* [SolvedAffine.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SolvedAffine.lean): Functions of the named values that are affine in some of them
+* [SolvedClaim.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SolvedClaim.lean): One sum-check for a direct batch and a side claim, with named values left out of the message
+* [SolvedClaimEnds.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SolvedClaimEnds.lean): The public result of the game on two committed tables has a point of the tables' length
+* [SolvedClaimPublic.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SolvedClaimPublic.lean): The sum-check in two phases with values left out, as a game with public messages
+* [SolvedPath.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SolvedPath.lean): The messages and the challenges of a path of the game that leaves values out
+* [SolvedTable.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SolvedTable.lean): The game with values left out reads its tables below `2^w` alone
+* [SplitClaim.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SplitClaim.lean): One sum-check for a direct batch and a side claim, with a shorter encoding past the side claim
+* [SplitEqRounds.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SplitEqRounds.lean): A sum with two half tables has rounds of one degree more than its combination
+* [SplitEqSums.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/SplitEqSums.lean): The sums that read a committed point through two tied trees
+* [TieRowsLeaves.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/TieRowsLeaves.lean): The rows of a batch extended by tie members read no lane of a member without rows
+* [TowerCubeRows.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/TowerCubeRows.lean): Cube rows over a quadratic extension, in the coordinates of the base field
+* [TowerTieRows.lean](ProtogaLattice/Proofs/Compression/Fresh/Direct/TowerTieRows.lean): Tie rows over `E` for a tree of values of a quadratic extension
 
 `ProtogaLattice/Proofs/Compression/Game/`
 
+* [BitCode.lean](ProtogaLattice/Proofs/Compression/Game/BitCode.lean): Fixed-width bit codes of messages that may hold tables
+* [CanonicalCodes.lean](ProtogaLattice/Proofs/Compression/Game/CanonicalCodes.lean): Canonical codes of a game's views and moves, from a code at each node
+* [CodedSumCheck.lean](ProtogaLattice/Proofs/Compression/Game/CodedSumCheck.lean): A sum-check whose round messages are encoded
+* [CoinRestorer.lean](ProtogaLattice/Proofs/Compression/Game/CoinRestorer.lean): A state-restoration prover with coins of its own
 * [Completeness.lean](ProtogaLattice/Proofs/Compression/Game/Completeness.lean): Perfect completeness of finite public-coin verifier games
+* [CompletenessError.lean](ProtogaLattice/Proofs/Compression/Game/CompletenessError.lean): Completeness of a public-coin game with an error
+* [CoordinateClaim.lean](ProtogaLattice/Proofs/Compression/Game/CoordinateClaim.lean): An evaluation claim over an extension field on the coordinate tables over the base field
+* [DrawRuns.lean](ProtogaLattice/Proofs/Compression/Game/DrawRuns.lean): Runs of draws in composed games
+* [EnsureEnds.lean](ProtogaLattice/Proofs/Compression/Game/EnsureEnds.lean): What an accepted game says of the prover's messages
+* [ExtraDraws.lean](ProtogaLattice/Proofs/Compression/Game/ExtraDraws.lean): The value of a game, and of its state-restoration experiment
+* [FaithfulCodes.lean](ProtogaLattice/Proofs/Compression/Game/FaithfulCodes.lean): Codes that read every prover within a bound, and codes that leave results out
+* [HonestReplay.lean](ProtogaLattice/Proofs/Compression/Game/HonestReplay.lean): An honest prover on a challenge table that names kept positions alone
+* [HonestRestore.lean](ProtogaLattice/Proofs/Compression/Game/HonestRestore.lean): A prover that can ensure an end gives a run with legal positions
+* [HonestRestoreWithin.lean](ProtogaLattice/Proofs/Compression/Game/HonestRestoreWithin.lean): The honest run with a stated number of restorations
+* [NamedRestoration.lean](ProtogaLattice/Proofs/Compression/Game/NamedRestoration.lean): A state-restoration prover with its positions as data
 * [OpeningKnowledge.lean](ProtogaLattice/Proofs/Compression/Game/OpeningKnowledge.lean): Transfer of event probabilities under opening knowledge
+* [OracleExperiment.lean](ProtogaLattice/Proofs/Compression/Game/OracleExperiment.lean): A prover with an oracle against a public-coin game, over the oracle and the coins
+* [Path.lean](ProtogaLattice/Proofs/Compression/Game/Path.lean): The paths of a game to its end
+* [Plan.lean](ProtogaLattice/Proofs/Compression/Game/Plan.lean): A winning plan as an object, and the honest prover that plays it
+* [Relabel.lean](ProtogaLattice/Proofs/Compression/Game/Relabel.lean): A prover with its messages relabelled
 * [RestorationDrawBudget.lean](ProtogaLattice/Proofs/Compression/Game/RestorationDrawBudget.lean): Minimum oracle queries for an accepted restoration path
+* [RestorerAfter.lean](ProtogaLattice/Proofs/Compression/Game/RestorerAfter.lean): One prover from a family of provers and a value that queries compute
+* [RestorerAlong.lean](ProtogaLattice/Proofs/Compression/Game/RestorerAlong.lean): The machine that prints a prover prints the prover mapped along a map of the trees
+* [RestorerKept.lean](ProtogaLattice/Proofs/Compression/Game/RestorerKept.lean): A prover that names only the positions that acceptance needs loses nothing
+* [RestorerMachine.lean](ProtogaLattice/Proofs/Compression/Game/RestorerMachine.lean): A state-restoration prover that a machine within a profile prints
+* [RestorerPull.lean](ProtogaLattice/Proofs/Compression/Game/RestorerPull.lean): A machine that prints the mapped family prints the family at the codes read through the map
+* [SeededCoins.lean](ProtogaLattice/Proofs/Compression/Game/SeededCoins.lean): A seeded bound for a class of families of provers with coins
+* [SizedProver.lean](ProtogaLattice/Proofs/Compression/Game/SizedProver.lean): Sized provers at the canonical codes
+* [SubfieldSumCheck.lean](ProtogaLattice/Proofs/Compression/Game/SubfieldSumCheck.lean): A sum-check with challenges in a subfield
 * [SumCheck.lean](ProtogaLattice/Proofs/Compression/Game/SumCheck.lean): A sum-check as a game
 
 `ProtogaLattice/Proofs/Compression/Heterogeneous/`
@@ -1492,6 +1737,31 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Roots.lean](ProtogaLattice/Proofs/Compression/Lib/Roots.lean): Roots of univariate polynomials
 * [SumCheck.lean](ProtogaLattice/Proofs/Compression/Lib/SumCheck.lean): One sum-check round: its polynomial, its check and the true rounds
 
+`ProtogaLattice/Proofs/Compression/Opening/`
+
+* [ByteVerifier.lean](ProtogaLattice/Proofs/Compression/Opening/ByteVerifier.lean): The final verifier of the two-slot direct close on bytes, and its conditional bound
+* [FinalProof.lean](ProtogaLattice/Proofs/Compression/Opening/FinalProof.lean): The bytes of the final proof of the two-slot direct close
+* [IdealLeaves.lean](ProtogaLattice/Proofs/Compression/Opening/IdealLeaves.lean): A game that returns its own path, and the compiled verifier of a family of games of one shape
+* [IdealPermutation.lean](ProtogaLattice/Proofs/Compression/Opening/IdealPermutation.lean): The outer transcript of the verifier with two transcripts over a uniform permutation
+* [IdealPermutationAdvice.lean](ProtogaLattice/Proofs/Compression/Opening/IdealPermutationAdvice.lean): The ideal-permutation model: knowledge of the committed tables, and advice
+* [IdealPermutationRow.lean](ProtogaLattice/Proofs/Compression/Opening/IdealPermutationRow.lean): The final verifier on bytes in the ideal-permutation model
+* [Instance.lean](ProtogaLattice/Proofs/Compression/Opening/Instance.lean): The parameters of the final verifier from the opening verifier's objects
+* [Keccak.lean](ProtogaLattice/Proofs/Compression/Opening/Keccak.lean): The opening verifier's transcript: Keccak in overwrite mode
+* [StageOne.lean](ProtogaLattice/Proofs/Compression/Opening/StageOne.lean): The opening verifier's digit-range check (Stage 1) on decoded items and challenges
+* [StageOneBound.lean](ProtogaLattice/Proofs/Compression/Opening/StageOneBound.lean): The bad challenges of a Stage 1 round
+* [Stream.lean](ProtogaLattice/Proofs/Compression/Opening/Stream.lean): The byte format of an opening proof, for any schedule row
+* [Transcripts.lean](ProtogaLattice/Proofs/Compression/Opening/Transcripts.lean): The Fiat-Shamir step of a verifier with two transcripts
+* [Verifier.lean](ProtogaLattice/Proofs/Compression/Opening/Verifier.lean): The opening verifier as a list of steps: its game, its replay from bytes, and grinding
+
+`ProtogaLattice/Proofs/Compression/Opening/Pinned/`
+
+* [OneAccumulator.lean](ProtogaLattice/Proofs/Compression/Opening/Pinned/OneAccumulator.lean): The pinned opening row of the map with one table of `2^25` with one accumulator
+* [OneBlock.lean](ProtogaLattice/Proofs/Compression/Opening/Pinned/OneBlock.lean): The pinned opening row of the map with one table of `2^26` with both accumulators
+* [Rows.lean](ProtogaLattice/Proofs/Compression/Opening/Pinned/Rows.lean): The three pinned opening rows as values of `OpeningInstance.Row`
+* [Runs.lean](ProtogaLattice/Proofs/Compression/Opening/Pinned/Runs.lean): The runs of draws of the committed game at a row whose opening starts with an item
+* [Steps.lean](ProtogaLattice/Proofs/Compression/Opening/Pinned/Steps.lean): The words of a pinned opening row
+* [TwoTables.lean](ProtogaLattice/Proofs/Compression/Opening/Pinned/TwoTables.lean): The pinned opening row of the map with two tables of `2^25`
+
 `ProtogaLattice/Proofs/Compression/Transcript/`
 
 * [QueryFloor.lean](ProtogaLattice/Proofs/Compression/Transcript/QueryFloor.lean): Draw counts on accepting compressed verifier paths
@@ -1519,6 +1789,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Bad.lean](ProtogaLattice/Proofs/Compression/Verifier/Bad.lean): The bad sets of the verifier's draws and their densities
 * [Bound.lean](ProtogaLattice/Proofs/Compression/Verifier/Bound.lean): The soundness bound of the verifier game
 * [Complete.lean](ProtogaLattice/Proofs/Compression/Verifier/Complete.lean): Completeness of the verifier at the level of the claims
+* [GameComplete.lean](ProtogaLattice/Proofs/Compression/Verifier/GameComplete.lean): Completeness of the compression verifier as a game
 * [Run.lean](ProtogaLattice/Proofs/Compression/Verifier/Run.lean): The bound of one interactive run of the verifier game
 * [Sound.lean](ProtogaLattice/Proofs/Compression/Verifier/Sound.lean): Soundness of the verifier game on the paths that avoid the bad sets
 * [Sum.lean](ProtogaLattice/Proofs/Compression/Verifier/Sum.lean): The sum of the first sum-check against the claimed sum
@@ -1549,12 +1820,47 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 * [Size.lean](ProtogaLattice/Proofs/FPrime/Stack/Size.lean): The sizes of `F'`'s scalings, guard and state hash
 
+`ProtogaLattice/Proofs/FPrime/TwoSlot/`
+
+* [AccVerifierComplete.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/AccVerifierComplete.lean): Completeness of the compiled verifier's circuit
+* [AccVerifierMath.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/AccVerifierMath.lean): The decision's formulas are the specification's decision
+* [AccVerifierRead.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/AccVerifierRead.lean): What an assignment names for the compiled verifier's circuit
+* [AccVerifierSound.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/AccVerifierSound.lean): Soundness of the compiled verifier's circuit
+* [AccVerifierTag.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/AccVerifierTag.lean): The compiled verifier's circuit with its capacity on forms
+* [CloseLane.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/CloseLane.lean): Soundness and completeness of the closing lane of variant R
+* [CloseLaneScheme.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/CloseLaneScheme.lean): The closing lane's predicates in the hashes of variant R
+* [CloseLaneSize.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/CloseLaneSize.lean): The size of the closing lane of variant R
+* [Complete.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/Complete.lean): Completeness of the two-slot step circuits for their layouts
+* [RStepCert.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepCert.lean): The two kinds' updates fill their columns
+* [RStepComplete.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepComplete.lean): Completeness of the step circuits of variant R for their layouts
+* [RStepExplicit.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepExplicit.lean): The step circuits of variant R are complete for layouts that are given the certificate
+* [RStepFill.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepFill.lean): The prover's assignment of a step circuit of variant R
+* [RStepGadgets.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepGadgets.lean): The meaning of the parts of variant R's step circuit
+* [RStepIdealComplete.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepIdealComplete.lean): Completeness of the ideal step circuits of variant R for their layouts
+* [RStepIdealSize.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepIdealSize.lean): The size of the ideal refresh update of variant R
+* [RStepIdealSound.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepIdealSound.lean): Soundness of the ideal step circuits of variant R for their layouts
+* [RStepPre.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepPre.lean): The precondition of variant R's step circuit
+* [RStepRead.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepRead.lean): A layout of variant R reads back what it writes
+* [RStepSize.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepSize.lean): The size of the step circuits of variant R
+* [RStepSound.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RStepSound.lean): Soundness of the step circuits of variant R for their layouts
+* [Ranged.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/Ranged.lean): The step circuits' layouts read depths below `q`
+* [RefreshSize.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/RefreshSize.lean): The refresh step circuit: its size
+* [Size.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/Size.lean): The two-slot step circuit: its size
+* [Transition.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/Transition.lean): Soundness and completeness of the two-slot step circuit over a fold verifier
+* [V1.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/V1.lean): The two-slot step circuits on a span layout, and the light one at v1
+* [V1Gadgets.lean](ProtogaLattice/Proofs/FPrime/TwoSlot/V1Gadgets.lean): Both two-slot step circuits at v1, with the light and the refresh fold verifier
+
 `ProtogaLattice/Proofs/Folding/Boot/`
 
 * [Basis.lean](ProtogaLattice/Proofs/Folding/Boot/Basis.lean): PGL-Boot with the quotient part sent in a basis
 * [Extract.lean](ProtogaLattice/Proofs/Folding/Boot/Extract.lean): PGL-Boot: extraction by rewinding, with MSIS binding and explicit bounds
 * [Homog.lean](ProtogaLattice/Proofs/Folding/Boot/Homog.lean): PGL-Boot on the homogenized accumulator of DR-001
 * [HomogExtract.lean](ProtogaLattice/Proofs/Folding/Boot/HomogExtract.lean): PGL-Boot on the homogenized accumulator: extraction by rewinding
+
+`ProtogaLattice/Proofs/Folding/DigitReset/`
+
+* [Decider.lean](ProtogaLattice/Proofs/Folding/DigitReset/Decider.lean): The executable lane decision before and after a checked refresh
+* [Rebase.lean](ProtogaLattice/Proofs/Folding/DigitReset/Rebase.lean): Deriving and mixing the digit commitments and lane equations
 
 `ProtogaLattice/Proofs/Folding/Lane/`
 
@@ -1563,6 +1869,11 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Count.lean](ProtogaLattice/Proofs/Folding/Lane/Count.lean): DR-030: the stacked front end on the lane cube, on fixed openings, counted
 * [Layout.lean](ProtogaLattice/Proofs/Folding/Lane/Layout.lean): DR-030: the hybrid layout, a witness's lanes decoded into its columns
 * [PairDensity.lean](ProtogaLattice/Proofs/Folding/Lane/PairDensity.lean): Density of collision witnesses after selecting a pair of accepting final challenges
+* [Refresh.lean](ProtogaLattice/Proofs/Folding/Lane/Refresh.lean): The refresh front end on the lane cube, on fixed openings, counted
+* [RefreshStep.lean](ProtogaLattice/Proofs/Folding/Lane/RefreshStep.lean): The refresh step on the lane cube: extraction from a star
+* [RefreshTree.lean](ProtogaLattice/Proofs/Folding/Lane/RefreshTree.lean): The refresh front end on the lane cube: soundness on trees
+* [TwoSlotChain.lean](ProtogaLattice/Proofs/Folding/Lane/TwoSlotChain.lean): The two-slot run on the lane cube: extraction backwards over light and refresh folds
+* [TwoSlotChainHonest.lean](ProtogaLattice/Proofs/Folding/Lane/TwoSlotChainHonest.lean): The two-slot run on the lane cube: the honest prover's tree, accepted
 
 `ProtogaLattice/Proofs/Folding/Lane/Extraction/`
 
@@ -1657,6 +1968,24 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Chain.lean](ProtogaLattice/Proofs/Folding/Stack/Chain.lean): The stacked step's run: extraction backwards over stacked folds
 * [Count.lean](ProtogaLattice/Proofs/Folding/Stack/Count.lean): The stacked front end on fixed openings, counted
 * [Reads.lean](ProtogaLattice/Proofs/Folding/Stack/Reads.lean): The stacked step's readings: the values the merged verifier reads, stacked into one claim
+
+`ProtogaLattice/Proofs/Folding/TwoSlot/`
+
+* [Bound.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Bound.lean): Cost of materializing the view and its equivalence to the recovered openings
+* [Comparison.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Comparison.lean): Comparing the local reader with one reference answer per stage
+* [Coverage.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Coverage.lean): Trace coverage for a two-slot prover: the open obligation and its limits
+* [CoverageLoss.lean](ProtogaLattice/Proofs/Folding/TwoSlot/CoverageLoss.lean): The reverse walk's loss under trace coverage
+* [Lane.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Lane.lean): Connection of the reader to the executable lane step
+* [OpenedCoverage.lean](ProtogaLattice/Proofs/Folding/TwoSlot/OpenedCoverage.lean): Trace coverage for a verifier that checks the terminal slot witnesses
+* [Predecessor.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Predecessor.lean): Light subtraction and weighted refresh recomposition
+* [Products.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Products.lean): Fixed-width budget for v1 ring products and list traversal
+* [Reference.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Reference.lean): One-fold reference distributions under HyperNova Assumption 1
+* [Restore.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Restore.lean): Restoring the selected slot during a reverse walk and its read budget
+* [ScheduleEnforced.lean](ProtogaLattice/Proofs/Folding/TwoSlot/ScheduleEnforced.lean): The two-slot scheme's verifier on frames enforces the deterministic schedule
+* [SchedulePending.lean](ProtogaLattice/Proofs/Folding/TwoSlot/SchedulePending.lean): A refresh fold certifies exactly `cap + 1` pending instances
+* [Uniform.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Uniform.lean): Uniform laws on finite tapes and their marginals
+* [Walk.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Walk.lean): History reconstruction with a fixed view and local reader costs
+* [Work.lean](ProtogaLattice/Proofs/Folding/TwoSlot/Work.lean): Structural work of the concrete reader at fixed key dimensions
 
 `ProtogaLattice/Proofs/Folding/V1/`
 
@@ -2268,6 +2597,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 `ProtogaLattice/Proofs/History/Extraction/Adaptive/Fold/`
 
+* [ClassLimits.lean](ProtogaLattice/Proofs/History/Extraction/Adaptive/Fold/ClassLimits.lean): Limits of a machine class: the empty class and the range of the two chances
 * [Game.lean](ProtogaLattice/Proofs/History/Extraction/Adaptive/Fold/Game.lean): Setup-dependent attacks against the v1 lane fold
 * [Projection.lean](ProtogaLattice/Proofs/History/Extraction/Adaptive/Fold/Projection.lean): The setup and pending fold supplied to the next recursive extractor
 * [Selection.lean](ProtogaLattice/Proofs/History/Extraction/Adaptive/Fold/Selection.lean): Optimal finite-table extraction for the adaptive fixed-hash fold
@@ -2345,6 +2675,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 `ProtogaLattice/Proofs/History/Extraction/Stage/`
 
 * [CanonicalStageWire.lean](ProtogaLattice/Proofs/History/Extraction/Stage/CanonicalStageWire.lean): Canonical records for the fixed-setup v1 extraction stage
+* [CountableWire.lean](ProtogaLattice/Proofs/History/Extraction/Stage/CountableWire.lean): Stage encodings exist for schemes of countable types
 * [ExtractorTable.lean](ProtogaLattice/Proofs/History/Extraction/Stage/ExtractorTable.lean): Charging private extractor coins on a bounded recursive stage
 * [NormalizedBudget.lean](ProtogaLattice/Proofs/History/Extraction/Stage/NormalizedBudget.lean): A priori profile for the terminal stage of a normalized extraction chain
 * [Projection.lean](ProtogaLattice/Proofs/History/Extraction/Stage/Projection.lean): The fold adversary of a recursive stage (DR-018 A4)
@@ -2380,6 +2711,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 * [Advance.lean](ProtogaLattice/Proofs/History/Extraction/Stage/Finite/Advance.lean): Finite-tape realization of an individual recursive stage
 * [Chain.lean](ProtogaLattice/Proofs/History/Extraction/Stage/Finite/Chain.lean): A shared machine profile along a given finite extraction chain
+* [Compose.lean](ProtogaLattice/Proofs/History/Extraction/Stage/Finite/Compose.lean): Composition of typed maps that bounded machines compute
 
 `ProtogaLattice/Proofs/History/Extraction/Stage/Indexed/`
 
@@ -2468,6 +2800,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 `ProtogaLattice/Proofs/History/Recovery/Terminal/Table/`
 
+* [HonestMachine.lean](ProtogaLattice/Proofs/History/Recovery/Terminal/Table/HonestMachine.lean): Some profile has an honest machine: a table over the 32-byte seeds
 * [Realization.lean](ProtogaLattice/Proofs/History/Recovery/Terminal/Table/Realization.lean): Machine realization of the same terminal report on extractor and joint tapes
 * [Support.lean](ProtogaLattice/Proofs/History/Recovery/Terminal/Table/Support.lean): Finite support of terminal reports with a fixed setup seed width
 
@@ -2483,13 +2816,232 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [AdaptiveChoice.lean](ProtogaLattice/Proofs/IVC/Scheme/AdaptiveChoice.lean): Averaging security bounds after setup-dependent choice
 * [CertifiedChain.lean](ProtogaLattice/Proofs/IVC/Scheme/CertifiedChain.lean): Certified replay of the reverse fold extractors
 * [Complete.lean](ProtogaLattice/Proofs/IVC/Scheme/Complete.lean): DR-018's completeness over the step on the lane cube in one slot
+* [DirectClose.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectClose.lean): Knowledge soundness of the ideal direct close at the abstract level
+* [DirectCloseAccumulated.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseAccumulated.lean): The accumulator digests of the last running instance of a claim whose extraction is a history
+* [DirectCloseCoin.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseCoin.lean): Knowledge soundness of the ideal direct close at given positions
+* [DirectCloseCoinOffTag.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseCoinOffTag.lean): The ideal direct close at given positions queries off a sponge's tag
 * [ExtractionEvents.lean](ProtogaLattice/Proofs/IVC/Scheme/ExtractionEvents.lean): Witness recovery after reverse extraction
 * [Knowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/Knowledge.lean): DR-018's knowledge soundness over the step on the lane cube in one slot
 * [Lemma17.lean](ProtogaLattice/Proofs/IVC/Scheme/Lemma17.lean): DR-018's Lemma 17: the reverse extraction fails on at most an `n ε + δ` share
 * [Paired.lean](ProtogaLattice/Proofs/IVC/Scheme/Paired.lean): Lemma 17's reverse extraction for two IVC claims on one tape
 * [Prefix.lean](ProtogaLattice/Proofs/IVC/Scheme/Prefix.lean): Extending an accepted clear-witness lane proof
+* [Readings.lean](ProtogaLattice/Proofs/IVC/Scheme/Readings.lean): The walk through sound readings is a valid extraction
 * [SplitExtractionPath.lean](ProtogaLattice/Proofs/IVC/Scheme/SplitExtractionPath.lean): Replay of the reverse extraction path for a split final proof
+* [TwoSlot.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlot.lean): The two-slot IVC: schedule, knowledge soundness and completeness
+* [TwoSlotAdditiveInstance.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotAdditiveInstance.lean): The cost of the next stage's machine, and an instance of the additive knowledge assumption
+* [TwoSlotCertificate.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotCertificate.lean): Long runs of the two-slot IVC from the soundness of the compiled accumulation step
+* [TwoSlotCertificateComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotCertificateComplete.lean): Completeness of the final verifier of variant L for the honest prover
+* [TwoSlotCertificateRange.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotCertificateRange.lean): Long runs under variant L: collisions in range and an extractor of the trace alone
+* [TwoSlotClasses.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotClasses.lean): Machine classes at which the class hypotheses of the two-slot knowledge theorems hold
+* [TwoSlotComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotComplete.lean): Completeness of the two-slot IVC over the steps on the lane cube
+* [TwoSlotFoldCoverage.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotFoldCoverage.lean): From trees of the two-slot fold to its knowledge soundness: the open step and its limit
+* [TwoSlotFoldKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotFoldKnowledge.lean): Special soundness of the two-slot fold against the scheme's own relations
+* [TwoSlotHonestRun.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotHonestRun.lean): What the honest two-slot prover runs its circuits on
+* [TwoSlotIdeal.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotIdeal.lean): Knowledge soundness of the ideal scheme of variant R
+* [TwoSlotIdealAbstract.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotIdealAbstract.lean): Knowledge soundness of the ideal scheme of variant R with the minimal final verifier
+* [TwoSlotIdealHonest.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotIdealHonest.lean): The extractor of one certificate on an honest certificate whose fresh words the trace holds
+* [TwoSlotKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotKnowledge.lean): Knowledge soundness of the two-slot IVC over the steps on the lane cube
+* [TwoSlotLongRun.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotLongRun.lean): Long runs of the two-slot IVC from one additive knowledge assumption on a fold
+* [TwoSlotR.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotR.lean): Variant R: the encodings are injective and the transitions are the fold verifier's
+* [TwoSlotRBridge.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRBridge.lean): Variant R: an accepted deployed claim with its certificates is an accepted ideal claim
+* [TwoSlotRCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRCalls.lean): Variant R: the deployed final verifier's calls do not grow with the run
+* [TwoSlotRComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRComplete.lean): Completeness of the deployed final verifier of variant R
+* [TwoSlotRDirectClose.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectClose.lean): The direct close of variant R: knowledge soundness and completeness
+* [TwoSlotRDirectCloseAccumulated.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseAccumulated.lean): Variant R: an accepted transcript past the first refresh holds the accumulators
+* [TwoSlotRDirectCloseAlignedOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseAlignedOutput.lean): Variant R past the first refresh: the count of the register with every reduction of its
+* [TwoSlotRDirectCloseArgued.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseArgued.lean): Variant R: the committed protocol of the game around any argument with public rounds
+* [TwoSlotRDirectCloseArguedCodec.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseArguedCodec.lean): Variant R: the committed game around an argument with public rounds has a codec
+* [TwoSlotRDirectCloseArguedHidden.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseArguedHidden.lean): Variant R: the committed protocol of an argument that reads no point
+* [TwoSlotRDirectCloseArguedOwn.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseArguedOwn.lean): Variant R: a setup's own argument is an argument with public rounds
+* [TwoSlotRDirectCloseArguedRelabel.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseArguedRelabel.lean): Variant R: the game around an argument with public rounds, with each main message mapped,
+* [TwoSlotRDirectCloseArguedSolved.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseArguedSolved.lean): Variant R: the argument of a register of degree 4 is an argument with public rounds
+* [TwoSlotRDirectCloseArguedSolvedEnds.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseArguedSolvedEnds.lean): Variant R: what the last test of a register on two committed tables reads
+* [TwoSlotRDirectCloseCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCalls.lean): The clear verifier of the direct close as one counted computation, and its proof's size
+* [TwoSlotRDirectCloseCoin.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoin.lean): Variant R: the compact game of the direct close with drawn positions
+* [TwoSlotRDirectCloseCoinChecked.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinChecked.lean): Variant R: the compiled direct close followed by the ideal check on the same permutation
+* [TwoSlotRDirectCloseCoinClear.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinClear.lean): Variant R: the game with drawn positions on a setup with no hash accumulator
+* [TwoSlotRDirectCloseCoinCodes.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinCodes.lean): Variant R: the canonical codes of the game with drawn positions
+* [TwoSlotRDirectCloseCoinCommitted.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinCommitted.lean): Variant R: the game with drawn positions is the ideal game of a committed protocol
+* [TwoSlotRDirectCloseCoinCompiled.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinCompiled.lean): Variant R: the direct close's game compiled over a duplex sponge
+* [TwoSlotRDirectCloseCoinComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinComplete.lean): Variant R: the game with drawn positions accepts a prover whose table clears the register
+* [TwoSlotRDirectCloseCoinComposed.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinComposed.lean): The game with drawn positions and the ideal extractor in one experiment
+* [TwoSlotRDirectCloseCoinEvery.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinEvery.lean): The composed bound of the game with drawn positions, for every prover
+* [TwoSlotRDirectCloseCoinFine.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinFine.lean): Variant R: the committed protocol of the direct close with the argument's rounds as moves
+* [TwoSlotRDirectCloseCoinFineCodec.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinFineCodec.lean): Variant R: the committed game of the direct close has a codec
+* [TwoSlotRDirectCloseCoinFineSound.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinFineSound.lean): Variant R: what the opening assumption and the final verifier ask of the fine protocol
+* [TwoSlotRDirectCloseCoinHandles.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinHandles.lean): Variant R: the direct close's game with its two messages read through handles
+* [TwoSlotRDirectCloseCoinHonestWithin.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinHonestWithin.lean): The honest run of the game with the list, with a stated number of restorations
+* [TwoSlotRDirectCloseCoinIdeal.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinIdeal.lean): Variant R: the ideal closing lane of the direct close
+* [TwoSlotRDirectCloseCoinIdealJoint.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinIdealJoint.lean): Variant R: the ideal closing lane's bound in one experiment
+* [TwoSlotRDirectCloseCoinLift.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinLift.lean): Every prover of the game with drawn positions lifts to a run with legal positions
+* [TwoSlotRDirectCloseCoinLogged.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinLogged.lean): The game with drawn positions, with the word read from the experiment's queries
+* [TwoSlotRDirectCloseCoinLoggedComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinLoggedComplete.lean): The game with the word read from the queries accepts the honest prover
+* [TwoSlotRDirectCloseCoinPlan.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinPlan.lean): Variant R: the honest prover's messages in the game with drawn positions
+* [TwoSlotRDirectCloseCoinRelabel.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinRelabel.lean): The game with drawn positions reads its main message through three functions
+* [TwoSlotRDirectCloseCoinRuns.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinRuns.lean): Variant R: the runs of draws of the direct close's game
+* [TwoSlotRDirectCloseCoinSized.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinSized.lean): The sized positions of the game with drawn positions
+* [TwoSlotRDirectCloseCoinWire.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCoinWire.lean): Variant R: the length of the direct close's proof string, and the verifier's calls
+* [TwoSlotRDirectCloseCompact.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCompact.lean): Variant R: the compact compression game of the direct close
+* [TwoSlotRDirectCloseCompactComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCompactComplete.lean): Variant R: the compact compression game of the direct close accepts the honest prover
+* [TwoSlotRDirectCloseCompactComposed.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCompactComposed.lean): The compact game of the direct close and the ideal extractor in one experiment
+* [TwoSlotRDirectCloseCompactOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCompactOutput.lean): The final output of the compact compressed direct close, and its size outside the opening
+* [TwoSlotRDirectCloseComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseComplete.lean): Variant R: the compression game of the direct close accepts the honest prover
+* [TwoSlotRDirectCloseComposed.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseComposed.lean): The direct close's game and its ideal extractor in one experiment
+* [TwoSlotRDirectCloseCompressedRelabel.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCompressedRelabel.lean): The bound of the table game reaches the provers with main messages past the declared size
+* [TwoSlotRDirectCloseCompression.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCompression.lean): Variant R: the compression game of the direct close
+* [TwoSlotRDirectCloseCubedOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseCubedOutput.lean): Variant R: the count of the final output with cube members
+* [TwoSlotRDirectCloseExtended.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseExtended.lean): Variant R: the second register that an extension of a setup's batch gives
+* [TwoSlotRDirectCloseFree.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseFree.lean): Variant R: a register whose first message carries any table
+* [TwoSlotRDirectCloseFreeLift.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseFreeLift.lean): Every prover of the game on any first table lifts to a run with legal positions
+* [TwoSlotRDirectCloseFreeRegister.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseFreeRegister.lean): Variant R: the game on any first table is the game of a register
+* [TwoSlotRDirectCloseFreeRelabel.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseFreeRelabel.lean): Variant R: the game around an argument with each first message mapped
+* [TwoSlotRDirectCloseFreeWord.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseFreeWord.lean): The declared word of the game on any first table
+* [TwoSlotRDirectCloseGroups.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseGroups.lean): Variant R: the two committed tables of a setup
+* [TwoSlotRDirectCloseIdealLaneTransfer.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseIdealLaneTransfer.lean): The table game of the deployed register of variant R: its open security obligation
+* [TwoSlotRDirectCloseMoved.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseMoved.lean): Variant R: a setup and a register with the cells of the main table in another order
+* [TwoSlotRDirectCloseNonInteractive.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseNonInteractive.lean): Variant R: the non-interactive direct close, with handles of field elements
+* [TwoSlotRDirectCloseOffTag.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseOffTag.lean): Variant R: the ideal direct close queries off the tag of a tagged sponge
+* [TwoSlotRDirectCloseOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseOutput.lean): The final output of the compressed direct close, and its size outside the opening
+* [TwoSlotRDirectClosePastRefreshOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectClosePastRefreshOutput.lean): The final output past the first refresh: the two constructed counts
+* [TwoSlotRDirectClosePoseidonTerms.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectClosePoseidonTerms.lean): The two terms on the fixed permutation at one instance: a form that one tree refutes
+* [TwoSlotRDirectCloseReduced.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseReduced.lean): Variant R: a second register on the two tables of a setup, and its game
+* [TwoSlotRDirectCloseSharedOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSharedOutput.lean): The final output past the first refresh: further reductions of the counted part
+* [TwoSlotRDirectCloseShell.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseShell.lean): Variant R: the game with drawn positions around any argument on the two tables
+* [TwoSlotRDirectCloseShellLift.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseShellLift.lean): Every prover of the game around an argument lifts to a run with legal positions
+* [TwoSlotRDirectCloseSided.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSided.lean): Variant R: a register with any number of sums in its one sum-check, and its game
+* [TwoSlotRDirectCloseSidedLogged.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSidedLogged.lean): A register with side sums on the setup whose first message carries a list of queries
+* [TwoSlotRDirectCloseSidedRecombined.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSidedRecombined.lean): Variant R: a register whose lanes name combinations of their values
+* [TwoSlotRDirectCloseSidedRenamed.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSidedRenamed.lean): Variant R: a register with another encoding of its named values
+* [TwoSlotRDirectCloseSimulator.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSimulator.lean): Variant R: the compiled direct close against one explicit interactive prover
+* [TwoSlotRDirectCloseSolved.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSolved.lean): Variant R: a register that leaves out of its message the values its last check is affine in
+* [TwoSlotRDirectCloseSolvedCodes.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSolvedCodes.lean): Variant R: the canonical codes of the game of a register with every reduction of its message
+* [TwoSlotRDirectCloseSolvedEvery.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSolvedEvery.lean): The composed bound of the game of a register with a reduced message, for every prover
+* [TwoSlotRDirectCloseSolvedHonest.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSolvedHonest.lean): The honest prover and the honest run of the game of a register with a reduced message
+* [TwoSlotRDirectCloseSolvedIdeal.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSolvedIdeal.lean): The ideal closing lane for the game of a register with a reduced message
+* [TwoSlotRDirectCloseSolvedLift.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSolvedLift.lean): Every prover of the game of a register with a reduced message lifts to a run with legal positions
+* [TwoSlotRDirectCloseSolvedMoved.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSolvedMoved.lean): Variant R: the registers with a shorter message, with the cells of the main table in another
+* [TwoSlotRDirectCloseSolvedOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSolvedOutput.lean): Variant R past the first refresh: the count without two values of each accumulator
+* [TwoSlotRDirectCloseSolvedSized.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSolvedSized.lean): Variant R: the width, the depth and the sized positions of the codes of a register with
+* [TwoSlotRDirectCloseSplit.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSplit.lean): Variant R: a register whose rounds past its sums' rounds have a shorter encoding
+* [TwoSlotRDirectCloseSplitOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseSplitOutput.lean): The final output past the first refresh, with two encodings of the one sum-check's rounds
+* [TwoSlotRDirectCloseTransfer.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseTransfer.lean): The direct close of variant R: its open security obligation
+* [TwoSlotRDirectCloseWireOutput.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRDirectCloseWireOutput.lean): The final output on the wire: the items that the count of elements leaves out
+* [TwoSlotRFinalAcceptAll.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalAcceptAll.lean): Variant R: the final verifier of the direct close with an opening argument that accepts
+* [TwoSlotRFinalAligned.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalAligned.lean): Variant R: an explained path of the fine protocol is an accepting path of the table game
+* [TwoSlotRFinalArgued.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArgued.lean): Variant R: the final verifier and the conditional bound, around any argument with public
+* [TwoSlotRFinalArguedAcceptAll.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedAcceptAll.lean): Variant R: the final verifier around any argument with public rounds, with an opening
+* [TwoSlotRFinalArguedAligned.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedAligned.lean): Variant R: an explained path of the committed protocol of any argument with public rounds
+* [TwoSlotRFinalArguedClass.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedClass.lean): Variant R: what the class of committed provers at the truncated codes leaves out, around any
+* [TwoSlotRFinalArguedClear.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedClear.lean): Variant R: the game around any argument with public rounds, with the tables as their own
+* [TwoSlotRFinalArguedConverse.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedConverse.lean): Variant R: a break of the table game that can be ensured is a break of the final verifier,
+* [TwoSlotRFinalArguedDegenerate.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedDegenerate.lean): Variant R: degenerate parameters do not meet the milestone around any argument with public
+* [TwoSlotRFinalArguedHonest.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedHonest.lean): Variant R: the honest families of the truncated tables around any argument with public
+* [TwoSlotRFinalArguedImage.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedImage.lean): Variant R: where the map of the trees sends a kept position, around any argument with public
+* [TwoSlotRFinalArguedKeyed.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedKeyed.lean): Variant R: codes that hide breaking moves behind a key, around any argument with public
+* [TwoSlotRFinalArguedLevel.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedLevel.lean): Variant R: what the milestone forces on its numbers and on its level, around any argument
+* [TwoSlotRFinalArguedMilestone.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedMilestone.lean): Variant R: the milestone for the final verifier of the game around any argument with public
+* [TwoSlotRFinalArguedParts.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedParts.lean): Variant R: the parameters of the final verifier and of its assumed statements, as two
+* [TwoSlotRFinalArguedPlan.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedPlan.lean): Variant R: the honest prover of the committed game of the truncated tables, as a definition,
+* [TwoSlotRFinalArguedRejecting.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedRejecting.lean): Variant R: the final verifier around any argument with public rounds, with a verifier that
+* [TwoSlotRFinalArguedRuns.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedRuns.lean): Variant R: the runs of draws of the committed game around an argument with public rounds
+* [TwoSlotRFinalArguedSeparated.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedSeparated.lean): Variant R: the milestone with the honest machines at profiles of their own
+* [TwoSlotRFinalArguedTruncated.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedTruncated.lean): Variant R: the game around any argument with public rounds, with truncated tables as their
+* [TwoSlotRFinalArguedWitness.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalArguedWitness.lean): Variant R: the final composition around any argument with public rounds, for truncated
+* [TwoSlotRFinalClass.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalClass.lean): Variant R: what the class of committed provers at the truncated codes leaves out
+* [TwoSlotRFinalClear.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalClear.lean): Variant R: the direct close with the tables as their own commitments
+* [TwoSlotRFinalComposition.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalComposition.lean): Variant R: the final verifier of the direct close and the conditional end-to-end bound
+* [TwoSlotRFinalConverse.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalConverse.lean): Variant R: a break of the table game that can be ensured is a break of the final verifier
+* [TwoSlotRFinalHonest.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalHonest.lean): Variant R: the honest families of the truncated tables, from one printed family
+* [TwoSlotRFinalImage.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalImage.lean): Variant R: where the map of the trees sends a kept position
+* [TwoSlotRFinalKeyed.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalKeyed.lean): Variant R: codes that hide breaking moves behind a key, and codes no harder than others
+* [TwoSlotRFinalLevel.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalLevel.lean): Variant R: what the milestone forces on its numbers and on its level
+* [TwoSlotRFinalMilestone.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalMilestone.lean): Variant R: the milestone for the final verifier of the direct close
+* [TwoSlotRFinalPlan.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalPlan.lean): Variant R: the honest prover of the committed game of the truncated tables, as a definition
+* [TwoSlotRFinalRejecting.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalRejecting.lean): Variant R: the direct close with a verifier that accepts nothing
+* [TwoSlotRFinalTruncated.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalTruncated.lean): Variant R: the direct close with truncated tables as their own commitments
+* [TwoSlotRFinalWitness.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFinalWitness.lean): Variant R: the final composition for truncated tables as their own commitments
+* [TwoSlotRFoldCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRFoldCalls.lean): Variant R: the last fold's verifier as a counted computation
+* [TwoSlotRHonest.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRHonest.lean): Variant R: the honest prover's books follow the state
+* [TwoSlotRHonestExtract.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRHonestExtract.lean): The ideal scheme's extractor returns the honest run and no collision
+* [TwoSlotRKeyCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRKeyCalls.lean): Variant R: the key digest inside the final verifier's count
+* [TwoSlotRKeyTerms.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRKeyTerms.lean): Variant R: the key digest's calls from the terms of the step circuits' rows
+* [TwoSlotRProverExplicit.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRProverExplicit.lean): Completeness of variant R for the honest prover as a function
+* [TwoSlotRProverQueries.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRProverQueries.lean): Variant R: the honest prover as a function, within a number of calls
+* [TwoSlotRSize.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRSize.lean): Variant R: the certificate part of the deployed final proof, counted by its type
+* [TwoSlotRSlotCompression.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRSlotCompression.lean): Variant R: knowledge and completeness of the compressed slot check
+* [TwoSlotRSlotCompressionRun.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRSlotCompressionRun.lean): Variant R: the compressed final verifier that runs the slot argument
+* [TwoSlotRTableGameTransfer.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRTableGameTransfer.lean): The table game of any register of variant R: its open security obligation
+* [TwoSlotRTransfer.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRTransfer.lean): Variant R and the fixed sponges: three open security obligations and their limits
+* [TwoSlotRVerifierCalls.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRVerifierCalls.lean): Variant R: the fixed-sponge calls of the whole deployed final verifier
+* [TwoSlotRWalk.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRWalk.lean): The ideal scheme's extractor walks back along the honest prover's states
+* [TwoSlotRWalkExplicit.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotRWalkExplicit.lean): The ideal scheme's extractor on the honest prover's claim returns the run
+* [TwoSlotScheduled.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotScheduled.lean): Runs on the two-slot schedule: the application's steps and the rests
+* [TwoSlotScheduledExact.lean](ProtogaLattice/Proofs/IVC/Scheme/TwoSlotScheduledExact.lean): A run on the schedule of exactly `n` steps, from the application's run
 * [WitnessKnowledge.lean](ProtogaLattice/Proofs/IVC/Scheme/WitnessKnowledge.lean): Recovering histories accepted by the clear v1 verifier
+
+`ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/`
+
+* [AccCubedRegister.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccCubedRegister.lean): The second register past the first refresh: one sum-check of degree 4
+* [AccCubedSetup.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccCubedSetup.lean): The setup past the first refresh with cube members: a sum-check of degree 4
+* [AccCubedSide.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccCubedSide.lean): The bundled sums past the first refresh, of degree 4
+* [AccDecode.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccDecode.lean): The register of the direct close with a hash accumulator: what the table decodes to
+* [AccForms.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccForms.lean): Linear forms over `F_{q^4}` on a packed table of cells of `ℤ_q`
+* [AccHonestCells.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccHonestCells.lean): The honest prover's cells of the register past the first refresh
+* [AccHonestClaim.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccHonestClaim.lean): The honest prover of the register past the first refresh
+* [AccHonestOpens.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccHonestOpens.lean): The honest prover's table past the first refresh has the hypotheses of `accSetup_clears`
+* [AccHonestReads.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccHonestReads.lean): The honest prover's table of the register past the first refresh, cell by cell
+* [AccHonestRun.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccHonestRun.lean): The honest run past its first refresh: what its final proof holds
+* [AccLane.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccLane.lean): The register of the direct close with a hash accumulator: the batch and its binding
+* [AccPlan.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccPlan.lean): The honest prover's messages on the register past the first refresh
+* [AccSetup.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccSetup.lean): The register of the direct close with a hash accumulator: the setup
+* [AccSetupClears.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccSetupClears.lean): The register's completeness with a hash accumulator: a table whose cells open clears the batch
+* [AccSetupComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccSetupComplete.lean): The setup for a run past its first refresh: its encodings lose nothing
+* [AccSetupIdeal.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccSetupIdeal.lean): The setup of the ideal closing lane
+* [AccSetupTable.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccSetupTable.lean): The setup for a run past its first refresh reads its table below `2^wVars` alone
+* [AccTable.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/AccTable.lean): The first table of the register: where an accumulator's cells lie
+* [ClearComposed.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/ClearComposed.lean): The composed bound for a setup with no hash accumulator: no word to anchor
+* [CloseLaneChecks.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/CloseLaneChecks.lean): The closing lane of the register, check by check
+* [CloseLaneFit.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/CloseLaneFit.lean): The size of the closing lane of the register
+* [CloseLaneInterface.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/CloseLaneInterface.lean): The closing lane in the register of the direct close: what it exposes
+* [CloseLaneRows.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/CloseLaneRows.lean): The closing lane's rows as a lane of the direct close's batch
+* [CubedHonest.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/CubedHonest.lean): The honest prover of the register with cube members
+* [CubedSetup.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/CubedSetup.lean): The register's setup with cube members: a sum-check of degree 4
+* [Decode.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/Decode.lean): The register of the direct close: the table's layout and what it decodes to
+* [FreeCells.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/FreeCells.lean): The accumulators read from the cells of any table
+* [FreeCut.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/FreeCut.lean): The accumulators read from a table are read below a bound
+* [HiddenBatch.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenBatch.lean): The batch of a register that keeps each accumulator's points committed
+* [HiddenCells.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenCells.lean): The cells of the cubes of a register with a first table
+* [HiddenClears.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenClears.lean): A table whose cells open clears the batch that reads no point
+* [HiddenComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenComplete.lean): Completeness of the register that keeps each accumulator's points committed
+* [HiddenEnds.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenEnds.lean): What the sums of the register with committed points end in
+* [HiddenHonest.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenHonest.lean): The honest prover of the register that keeps each accumulator's points committed
+* [HiddenLane.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenLane.lean): The closing lane with each accumulator's points on columns
+* [HiddenMerged.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenMerged.lean): The register with committed points, each `µ` named with its word, and a shorter encoding of
+* [HiddenMoved.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenMoved.lean): The register with committed points, with the points' cells in another place
+* [HiddenRegister.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenRegister.lean): The batch of the register that keeps each accumulator's points committed, of degree 4
+* [HiddenSetup.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenSetup.lean): The register that keeps each accumulator's points committed
+* [HiddenShared.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenShared.lean): The register with committed points, with each tower lane's `D` read from the matrices' lanes
+* [HiddenSide.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenSide.lean): The sums of the register that keeps each accumulator's points committed
+* [HiddenSolved.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenSolved.lean): The register with committed points whose message leaves out two values of each kind
+* [HiddenSolvedMoved.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenSolvedMoved.lean): The register with committed points and every reduction of its message, with the points'
+* [HiddenSolvedTable.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenSolvedTable.lean): The register with committed points reads its main table below `2^wVars` alone
+* [HiddenSums.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenSums.lean): The sums of a register that keeps a point committed, on the cells of the packed table
+* [HiddenTable.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenTable.lean): The honest table of the register that keeps each accumulator's points committed
+* [HiddenTrees.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenTrees.lean): The trees of the committed points, and the tables that the register's sums read
+* [HiddenWidth.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HiddenWidth.lean): The columns of the closing lane with the points on columns
+* [HonestCells.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HonestCells.lean): The honest prover's cells of the register: the table of a clear claim
+* [HonestClaim.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HonestClaim.lean): The honest prover of the register: an accepted clear claim clears the register
+* [HonestRun.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/HonestRun.lean): The honest run before its first refresh: what its final proof holds
+* [PointFree.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/PointFree.lean): The setup with committed points on a first message that carries any table
+* [PointGroups.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/PointGroups.lean): The two committed tables of the setup with committed points
+* [PointPublic.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/PointPublic.lean): The setup with committed points: the cells that are not read are a function of the view
+* [PointTable.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/PointTable.lean): The cells of an accumulator's points in the packed table
+* [RowLane.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/RowLane.lean): A circuit's rows as a lane of a direct batch
+* [Setup.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/Setup.lean): The register of the direct close for a run with no hash accumulator: the setup
+* [SetupClears.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/SetupClears.lean): The register's completeness: a table whose cells open clears the batch
+* [SetupComplete.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/SetupComplete.lean): The register's setup: its encodings lose nothing, and what the game shows with it
+* [TieHonest.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/TieHonest.lean): The honest cells of committed trees
+* [TieMembers.lean](ProtogaLattice/Proofs/IVC/Scheme/DirectCloseRegister/TieMembers.lean): The tie members of committed trees on the packed table
 
 `ProtogaLattice/Proofs/IVC/Scheme/Update/`
 
@@ -2721,6 +3273,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 * [ChallengeSubtree.lean](ProtogaLattice/Proofs/Security/Oracle/ChallengeSubtree.lean): A regular subtree of accepted uniform challenge paths
 * [Collision.lean](ProtogaLattice/Proofs/Security/Oracle/Collision.lean): ACK21's collision game and a capped search, counted
+* [Computes.lean](ProtogaLattice/Proofs/Security/Oracle/Computes.lean): Functions of an oracle that a computation of bounded queries computes
 * [CyclicCollision.lean](ProtogaLattice/Proofs/Security/Oracle/CyclicCollision.lean): Deterministic cyclic order for the second challenge of a public-coin rewind
 * [FilteredPool.lean](ProtogaLattice/Proofs/Security/Oracle/FilteredPool.lean): Conditioning an ordered sample from a single filtered pool
 * [FilteredPoolCount.lean](ProtogaLattice/Proofs/Security/Oracle/FilteredPoolCount.lean): Counting candidate pools with enough accepted words
@@ -2736,7 +3289,9 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [SelectedCheckpoint.lean](ProtogaLattice/Proofs/Security/Oracle/SelectedCheckpoint.lean): Replaying a two-way permutation run to the first query of a selected input
 * [SequentialProbe.lean](ProtogaLattice/Proofs/Security/Oracle/SequentialProbe.lean): Early-exit scans with explicit query counts
 * [Trace.lean](ProtogaLattice/Proofs/Security/Oracle/Trace.lean): Traces of a permutation's queries, and the backtracking and lookahead of a sponge's calls
+* [Traced.lean](ProtogaLattice/Proofs/Security/Oracle/Traced.lean): A computation that returns its own trace, and a value read back from it
 * [Tree.lean](ProtogaLattice/Proofs/Security/Oracle/Tree.lean): Trees of transcripts and the knowledge error of special-sound protocols
+* [Warm.lean](ProtogaLattice/Proofs/Security/Oracle/Warm.lean): A computed function whose computation also makes chosen calls
 
 `ProtogaLattice/Proofs/Security/Oracle/Keys/`
 
@@ -2766,17 +3321,72 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [KeyCoverage.lean](ProtogaLattice/Proofs/Security/StateHash/Framing/KeyCoverage.lean): Setup-key coverage in the framed DR-018 hash experiment
 * [Projection.lean](ProtogaLattice/Proofs/Security/StateHash/Framing/Projection.lean): Physical projection of framed DR-018 collision reports
 
+`ProtogaLattice/Proofs/Transcript/Code/`
+
+* [Agreement.lean](ProtogaLattice/Proofs/Transcript/Code/Agreement.lean): Mutual correlated agreement: the trivial cases
+* [AgreementInstance.lean](ProtogaLattice/Proofs/Transcript/Code/AgreementInstance.lean): The v1 agreement statement: its generator, its third-distance proof and its code
+* [AgreementPairs.lean](ProtogaLattice/Proofs/Transcript/Code/AgreementPairs.lean): Mutual correlated agreement for pairs of words and of interleaved words
+* [AgreementThird.lean](ProtogaLattice/Proofs/Transcript/Code/AgreementThird.lean): Mutual correlated agreement of every linear code within a third of its distance
+* [BaseWord.lean](ProtogaLattice/Proofs/Transcript/Code/BaseWord.lean): The base-word lemma for the extension code
+* [Distance.lean](ProtogaLattice/Proofs/Transcript/Code/Distance.lean): Distance, unique decoding and erasure correction
+* [Extension.lean](ProtogaLattice/Proofs/Transcript/Code/Extension.lean): The extension code: the lift identity, its codewords and its distance
+* [Extract.lean](ProtogaLattice/Proofs/Transcript/Code/Extract.lean): The code commitment: completeness and straight-line extraction of exact words
+* [ExtractBound.lean](ProtogaLattice/Proofs/Transcript/Code/ExtractBound.lean): The code extractor over a uniform permutation
+* [Interleave.lean](ProtogaLattice/Proofs/Transcript/Code/Interleave.lean): Interleaved codes keep the distance and correct erasures by rows
+* [ReedSolomon.lean](ProtogaLattice/Proofs/Transcript/Code/ReedSolomon.lean): The Reed-Solomon code: distance, encoding and erasure correction
+
+`ProtogaLattice/Proofs/Transcript/Code/Proximity/`
+
+* [BerlekampWelch.lean](ProtogaLattice/Proofs/Transcript/Code/Proximity/BerlekampWelch.lean): Correlated agreement of Reed-Solomon codes within unique decoding
+* [Bivariate.lean](ProtogaLattice/Proofs/Transcript/Code/Proximity/Bivariate.lean): Polynomials in two variables: rows, columns and a count for coprime pairs
+* [Instance.lean](ProtogaLattice/Proofs/Transcript/Code/Proximity/Instance.lean): Mutual correlated agreement at v1's radius, proved
+* [Line.lean](ProtogaLattice/Proofs/Transcript/Code/Proximity/Line.lean): From correlated agreement over lines to mutual correlated agreement
+
 `ProtogaLattice/Proofs/Transcript/Duplex/`
 
 * [Capacity.lean](ProtogaLattice/Proofs/Transcript/Duplex/Capacity.lean): Capacity collisions of a uniform permutation of sponge states
+* [CompileTarget.lean](ProtogaLattice/Proofs/Transcript/Duplex/CompileTarget.lean): The error terms of a scheme compiled over one permutation
+* [FreshForward.lean](ProtogaLattice/Proofs/Transcript/Duplex/FreshForward.lean): A sponge state's call entered the trace as a fresh forward query
+* [IndexDraw.lean](ProtogaLattice/Proofs/Transcript/Duplex/IndexDraw.lean): Positions drawn from field elements
 * [Layout.lean](ProtogaLattice/Proofs/Transcript/Duplex/Layout.lean): Recovering sponge operations from the clear-rate blocks of a fixed schedule
+* [MultiBlock.lean](ProtogaLattice/Proofs/Transcript/Duplex/MultiBlock.lean): A squeeze of several blocks as one draw
 * [PermOracle.lean](ProtogaLattice/Proofs/Transcript/Duplex/PermOracle.lean): A uniform permutation queried both ways, and its escape bound
 * [PermutationCheckpoint.lean](ProtogaLattice/Proofs/Transcript/Duplex/PermutationCheckpoint.lean): Conditioning an adaptive two-way permutation query prefix on its revealed pairs
 * [PermutationVisits.lean](ProtogaLattice/Proofs/Transcript/Duplex/PermutationVisits.lean): Accumulated event mass over the queries of an adaptive permutation run
 * [PermutationWalk.lean](ProtogaLattice/Proofs/Transcript/Duplex/PermutationWalk.lean): Counting ideal permutation completions for a fixed sequence of fresh queries
 * [PermutationWalkCapacity.lean](ProtogaLattice/Proofs/Transcript/Duplex/PermutationWalkCapacity.lean): Capacity collision probability during sequential forward permutation queries
 * [RateSwap.lean](ProtogaLattice/Proofs/Transcript/Duplex/RateSwap.lean): Relabeling the rate at capacity-tagged permutation states
+* [Separation.lean](ProtogaLattice/Proofs/Transcript/Duplex/Separation.lean): One permutation for the transcript and the tree: challenges and domain separation
+* [Squeeze.lean](ProtogaLattice/Proofs/Transcript/Duplex/Squeeze.lean): The sponge's squeeze is a walk of its permutation
 * [Trace.lean](ProtogaLattice/Proofs/Transcript/Duplex/Trace.lean): The duplex sponge's trace in the adding mode, and its backtracking
+
+`ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/`
+
+* [Calls.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Calls.lean): The compiled verifier's permutation calls
+* [Codable.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Codable.lean): Codable games
+* [CodecExists.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/CodecExists.lean): A game with finite messages and draws of a power size has a codec
+* [Complete.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Complete.lean): Perfect completeness of a game compiled over the duplex sponge
+* [Composed.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Composed.lean): The compiled game composed with a bound on its accepted runs
+* [JointAux.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/JointAux.lean): The compiled game followed by a check of the adversary's own data
+* [JointChecked.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/JointChecked.lean): The compiled game followed by a check on the same permutation
+* [JointSound.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/JointSound.lean): The compiled game against provers that query the same permutation
+* [JointValue.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/JointValue.lean): The value of the provers with positions that query the permutation
+* [Lazy.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Lazy.lean): A uniform permutation against independent uniform answers
+* [LazyComp.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/LazyComp.lean): A potential that reads the rest of the computation
+* [Node.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Node.lean): The node a sponge state names
+* [OffTagHash.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/OffTagHash.lean): The sponge's hashes and a hash tree's paths query off the tag
+* [SimBound.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/SimBound.lean): The simulator bounds the computation it simulates
+* [SimChain.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/SimChain.lean): The simulator's chain of draws gives the rate that `chain` reads
+* [SimDraw.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/SimDraw.lean): The simulator's restoration at a draw gives uniform elements
+* [SimScore.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/SimScore.lean): The score of a prover with coins, and the mean over the rates it holds back
+* [SimSound.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/SimSound.lean): The compiled verifier against one explicit interactive prover
+* [SimStage.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/SimStage.lean): One answer of the simulator at the block of a site
+* [Simulate.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Simulate.lean): The simulator of the compiled game
+* [Simulator.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Simulator.lean): The simulator of a compiled verifier, as one prover with coins
+* [Sound.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Sound.lean): The compiled game is as sound as its state-restoration experiment
+* [Split.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Split.lean): A challenge read over several permutation answers
+* [Sponge.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/Sponge.lean): The sponge's calls among known pairs
+* [WireLength.lean](ProtogaLattice/Proofs/Transcript/Duplex/GameCompile/WireLength.lean): A codec with stated lengths, and the calls of the compiled verifier under it
 
 `ProtogaLattice/Proofs/Transcript/Encoding/`
 
@@ -2787,7 +3397,55 @@ Every Lean module of the package by folder, with the title of its module docstri
 `ProtogaLattice/Proofs/Transcript/FiatShamir/`
 
 * [Permutation.lean](ProtogaLattice/Proofs/Transcript/FiatShamir/Permutation.lean): Bijectivity of the v1 Poseidon2 block permutation
+* [PermutationBlocks.lean](ProtogaLattice/Proofs/Transcript/FiatShamir/PermutationBlocks.lean): Poseidon2 as a permutation of the blocks of the field
 * [Spec.lean](ProtogaLattice/Proofs/Transcript/FiatShamir/Spec.lean): The transcript's bytes are unambiguous, and its samplers land in their sets
+
+`ProtogaLattice/Proofs/Transcript/HashTree/`
+
+* [Anatomy.lean](ProtogaLattice/Proofs/Transcript/HashTree/Anatomy.lean): The calls of one sponge hash
+* [Closed.lean](ProtogaLattice/Proofs/Transcript/HashTree/Closed.lean): The reader's error in closed form
+* [Complete.lean](ProtogaLattice/Proofs/Transcript/HashTree/Complete.lean): Completeness of the hash tree's authentication paths
+* [Extract.lean](ProtogaLattice/Proofs/Transcript/HashTree/Extract.lean): The reader returns every leaf a verifying path opens
+* [Game.lean](ProtogaLattice/Proofs/Transcript/HashTree/Game.lean): The reader's error over a uniform permutation
+* [Reader.lean](ProtogaLattice/Proofs/Transcript/HashTree/Reader.lean): Reading a hash tree's leaves out of a trace of permutation queries
+* [Root.lean](ProtogaLattice/Proofs/Transcript/HashTree/Root.lean): Recomputing the root of a hash tree: its result, its calls and its trace
+* [RootCount.lean](ProtogaLattice/Proofs/Transcript/HashTree/RootCount.lean): A commitment's leaf calls and node calls, counted
+* [RootDistinct.lean](ProtogaLattice/Proofs/Transcript/HashTree/RootDistinct.lean): A commitment's leaf calls and node calls, counted once for each content
+* [RootLower.lean](ProtogaLattice/Proofs/Transcript/HashTree/RootLower.lean): How few calls compute a tree's root
+* [RootSensitive.lean](ProtogaLattice/Proofs/Transcript/HashTree/RootSensitive.lean): A root is sensitive at every call it makes on a collision-free oracle
+* [Stable.lean](ProtogaLattice/Proofs/Transcript/HashTree/Stable.lean): The word under a root does not change once the root is fixed
+* [StableBound.lean](ProtogaLattice/Proofs/Transcript/HashTree/StableBound.lean): The word under a root is stable over a uniform permutation
+* [Unqueried.lean](ProtogaLattice/Proofs/Transcript/HashTree/Unqueried.lean): The reader on the adversary's queries alone
+
+`ProtogaLattice/Spec/Accumulation/Hash/`
+
+* [Agreement.lean](ProtogaLattice/Spec/Accumulation/Hash/Agreement.lean): The generator of the accumulation step's fold
+* [CCS.lean](ProtogaLattice/Spec/Accumulation/Hash/CCS.lean): A CCS over `ℤ_q` as a system of polynomial equations
+* [CertificateLog.lean](ProtogaLattice/Spec/Accumulation/Hash/CertificateLog.lean): A chain of certificates of the compiled accumulation step
+* [ClaimGap.lean](ProtogaLattice/Spec/Accumulation/Hash/ClaimGap.lean): How far a claim is from true
+* [Code.lean](ProtogaLattice/Spec/Accumulation/Hash/Code.lean): One code for the commitment and for the accumulation relation
+* [Compiled.lean](ProtogaLattice/Spec/Accumulation/Hash/Compiled.lean): The accumulation step compiled to a non-interactive argument over one permutation
+* [CompiledPath.lean](ProtogaLattice/Spec/Accumulation/Hash/CompiledPath.lean): The compiled step's path of the game, and the bad sets fixed at each squeeze
+* [Decider.lean](ProtogaLattice/Spec/Accumulation/Hash/Decider.lean): The decider of hash-based accumulation
+* [EquationSystem.lean](ProtogaLattice/Spec/Accumulation/Hash/EquationSystem.lean): Systems of polynomial equations and their bundled form
+* [Extract.lean](ProtogaLattice/Spec/Accumulation/Hash/Extract.lean): The extractor of one step of hash-based accumulation
+* [Family.lean](ProtogaLattice/Spec/Accumulation/Hash/Family.lean): Many instances of one system of polynomial equations, and padding to a power of two
+* [Fields.lean](ProtogaLattice/Spec/Accumulation/Hash/Fields.lean): The base field and the challenge field
+* [Game.lean](ProtogaLattice/Spec/Accumulation/Hash/Game.lean): One step of hash-based accumulation as a public-coin game
+* [Instance.lean](ProtogaLattice/Spec/Accumulation/Hash/Instance.lean): The accumulation relation on a hash tree and a Reed-Solomon code
+* [OnSystem.lean](ProtogaLattice/Spec/Accumulation/Hash/OnSystem.lean): A compiled step on another equation system, and with another transcript tag
+* [PartialFold.lean](ProtogaLattice/Spec/Accumulation/Hash/PartialFold.lean): Partial folds of a family
+* [PolyFn.lean](ProtogaLattice/Spec/Accumulation/Hash/PolyFn.lean): Polynomial functions of bounded degree in one variable
+* [Prover.lean](ProtogaLattice/Spec/Accumulation/Hash/Prover.lean): The honest prover of one accumulation step, as a function
+* [Relation.lean](ProtogaLattice/Spec/Accumulation/Hash/Relation.lean): The accumulation relation of hash-based accumulation
+* [Rounds.lean](ProtogaLattice/Spec/Accumulation/Hash/Rounds.lean): The rounds of the two sum-checks of hash-based accumulation
+* [SpotDecider.lean](ProtogaLattice/Spec/Accumulation/Hash/SpotDecider.lean): A spot-check decider for a hash accumulator
+* [Step.lean](ProtogaLattice/Spec/Accumulation/Hash/Step.lean): The algebra of one step of hash-based accumulation
+* [Verifier.lean](ProtogaLattice/Spec/Accumulation/Hash/Verifier.lean): The interactive verifier of one step of hash-based accumulation
+
+`ProtogaLattice/Spec/Accumulation/Hash/Compiled/`
+
+* [Prover.lean](ProtogaLattice/Spec/Accumulation/Hash/Compiled/Prover.lean): The honest prover of the compiled step, as a function
 
 `ProtogaLattice/Spec/CCS/Encoding/`
 
@@ -2858,6 +3516,10 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Relation.lean](ProtogaLattice/Spec/Compression/Argument/Relation.lean): The aggregate relation at the challenges of a kind-15 file
 * [Syntax.lean](ProtogaLattice/Spec/Compression/Argument/Syntax.lean): The complete kind-15 aggregate argument syntax
 
+`ProtogaLattice/Spec/Compression/Commit/`
+
+* [Protocol.lean](ProtogaLattice/Spec/Compression/Commit/Protocol.lean): A protocol with committed tables: the ideal game and the committed game
+
 `ProtogaLattice/Spec/Compression/Game/`
 
 * [Game.lean](ProtogaLattice/Spec/Compression/Game/Game.lean): A public-coin game against an adaptive prover
@@ -2889,10 +3551,16 @@ Every Lean module of the package by folder, with the title of its module docstri
 
 * [Basic.lean](ProtogaLattice/Spec/Folding/Boot/Basic.lean): PGL-Boot: the verifier of Figure 3, completeness and deterministic soundness
 
+`ProtogaLattice/Spec/Folding/DigitReset/`
+
+* [Digits.lean](ProtogaLattice/Spec/Folding/DigitReset/Digits.lean): Balanced ternary splitting and witness bounds for a 64-fold interval
+
 `ProtogaLattice/Spec/Folding/Lane/`
 
 * [Acc.lean](ProtogaLattice/Spec/Folding/Lane/Acc.lean): DR-030: the stacked accumulator on the lane cube
 * [FrontEnd.lean](ProtogaLattice/Spec/Folding/Lane/FrontEnd.lean): DR-030: the stacked front end on the lane cube
+* [Refresh.lean](ProtogaLattice/Spec/Folding/Lane/Refresh.lean): The refresh front end on the lane cube: range-checked children at a radix
+* [RefreshStep.lean](ProtogaLattice/Spec/Folding/Lane/RefreshStep.lean): The refresh step on the lane cube: range-checked children, then one fold of `K + 1` inputs
 * [Schedule.lean](ProtogaLattice/Spec/Folding/Lane/Schedule.lean): DR-030: the run on the lane cube, the honest prover's tree and run, complete
 * [Step.lean](ProtogaLattice/Spec/Folding/Lane/Step.lean): DR-030: the stacked step on the lane cube
 
@@ -2916,6 +3584,12 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Schedule.lean](ProtogaLattice/Spec/Folding/Stack/Schedule.lean): The stacked step's run: the honest prover's tree and run, complete
 * [Step.lean](ProtogaLattice/Spec/Folding/Stack/Step.lean): The stacked step: the stacked front end, then DR-001's fold at degree `1` on the stacked rows
 
+`ProtogaLattice/Spec/Folding/TwoSlot/`
+
+* [ReverseStages.lean](ProtogaLattice/Spec/Folding/TwoSlot/ReverseStages.lean): Reverse-walk visits and stage failure events
+* [Schedule.lean](ProtogaLattice/Spec/Folding/TwoSlot/Schedule.lean): SuperNeo's two-slot schedule and refresh of the refresh slot
+* [SchedulePending.lean](ProtogaLattice/Spec/Folding/TwoSlot/SchedulePending.lean): The pending fresh instances of each kind under the two-slot schedule
+
 `ProtogaLattice/Spec/Folding/V1/`
 
 * [Schedule.lean](ProtogaLattice/Spec/Folding/V1/Schedule.lean): Schedules of folds and boots
@@ -2930,9 +3604,23 @@ Every Lean module of the package by folder, with the title of its module docstri
 `ProtogaLattice/Spec/IVC/Scheme/`
 
 * [Construction2.lean](ProtogaLattice/Spec/IVC/Scheme/Construction2.lean): HyperNova's Construction 2 for one function, and DR-018's knowledge statement
+* [DirectClose.lean](ProtogaLattice/Spec/IVC/Scheme/DirectClose.lean): The direct close of variant R at the abstract level
 * [Experiment.lean](ProtogaLattice/Spec/IVC/Scheme/Experiment.lean): A game's draws as an adversary's uniform tape
+* [Readings.lean](ProtogaLattice/Spec/IVC/Scheme/Readings.lean): Extraction from a reading of every step
 * [StackV1.lean](ProtogaLattice/Spec/IVC/Scheme/StackV1.lean): The IVC's state hash pattern and its reasons to reject
 * [Targets.lean](ProtogaLattice/Spec/IVC/Scheme/Targets.lean): DR-018's targets over the step on the lane cube in one slot
+* [TwoSlot.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlot.lean): The two-slot IVC as an instance of Construction 2
+* [TwoSlotCertificate.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotCertificate.lean): The two-slot IVC with a certificate log: the final verifier of variant L
+* [TwoSlotCertificateRange.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotCertificateRange.lean): In-range collisions and the extractor of variant L as a function of the trace
+* [TwoSlotHonestLog.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotHonestLog.lean): The honest prover's certificate log
+* [TwoSlotIdealAbstract.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotIdealAbstract.lean): The ideal scheme of variant R at the abstract level, with the minimal final verifier
+* [TwoSlotR.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotR.lean): Variant R of the two-slot IVC: the state, the hashes, the transitions and the final verifiers
+* [TwoSlotRDirectClose.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotRDirectClose.lean): Variant R: the direct close, its two final verifiers and its honest prover
+* [TwoSlotRProver.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotRProver.lean): Variant R: the honest certifier and the number of refresh folds
+* [TwoSlotRProverExplicit.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotRProverExplicit.lean): Variant R: the honest prover as a function
+* [TwoSlotRSlotCompression.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotRSlotCompression.lean): Variant R: the compression argument in place of the two lattice slot witnesses
+* [TwoSlotRTags.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotRTags.lean): The capacities of a certificate's hashes in variant R
+* [TwoSlotV1.lean](ProtogaLattice/Spec/IVC/Scheme/TwoSlotV1.lean): The two-slot IVC over the light and the refresh step on the lane cube
 * [V1.lean](ProtogaLattice/Spec/IVC/Scheme/V1.lean): DR-018's IVC over the step on the lane cube in one slot
 
 `ProtogaLattice/Spec/Nebula/Memory/`
@@ -2955,6 +3643,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Modulus.lean](ProtogaLattice/Spec/Parameters/Modulus.lean): v1's modulus: DR-022's prime `2^64 − 59`
 * [Profile.lean](ProtogaLattice/Spec/Parameters/Profile.lean): v1's parameters: derived bounds, sizes, validity and the MSIS instances
 * [Ring.lean](ProtogaLattice/Spec/Parameters/Ring.lean): v1's ring: `F_q[X]/(X^64 + 1)` over `2^64 − 59`, and Akita's rings `X^d + 1`
+* [TwoSlot.lean](ProtogaLattice/Spec/Parameters/TwoSlot.lean): Norm bounds of the two-slot schedule at `T = 128` and cap `64`
 * [V1.lean](ProtogaLattice/Spec/Parameters/V1.lean): v1's parameter profile
 
 `ProtogaLattice/Spec/Security/Evidence/`
@@ -2990,13 +3679,29 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [Ideal.lean](ProtogaLattice/Spec/Security/StateHash/Ideal.lean): The ideal-function comparison for DR-018 A2
 * [KeyedStateHash.lean](ProtogaLattice/Spec/Security/StateHash/KeyedStateHash.lean): State-hash evidence tied to the setup used by reverse extraction
 
+`ProtogaLattice/Spec/Transcript/Code/`
+
+* [Agreement.lean](ProtogaLattice/Spec/Transcript/Code/Agreement.lean): Mutual correlated agreement
+* [AgreementInstance.lean](ProtogaLattice/Spec/Transcript/Code/AgreementInstance.lean): Mutual correlated agreement at v1's radius
+* [Basic.lean](ProtogaLattice/Spec/Transcript/Code/Basic.lean): Codes: distance, erasure correction and linear codes
+* [Commit.lean](ProtogaLattice/Spec/Transcript/Code/Commit.lean): Committing an interleaved word in a hash tree
+* [Extension.lean](ProtogaLattice/Spec/Transcript/Code/Extension.lean): The extension code of a linear code
+* [Interleave.lean](ProtogaLattice/Spec/Transcript/Code/Interleave.lean): Interleaved codes
+* [ReedSolomon.lean](ProtogaLattice/Spec/Transcript/Code/ReedSolomon.lean): The Reed-Solomon code on distinct points
+
 `ProtogaLattice/Spec/Transcript/Duplex/`
 
+* [GameCompile.lean](ProtogaLattice/Spec/Transcript/Duplex/GameCompile.lean): A public-coin game compiled over the duplex sponge
 * [Model.lean](ProtogaLattice/Spec/Transcript/Duplex/Model.lean): DR-008's duplex sponge, as a computation that calls its permutation
 
 `ProtogaLattice/Spec/Transcript/FiatShamir/`
 
 * [Transcript.lean](ProtogaLattice/Spec/Transcript/FiatShamir/Transcript.lean): v1's Fiat–Shamir transcript: operations, frames, requests and samplers
+
+`ProtogaLattice/Spec/Transcript/HashTree/`
+
+* [Root.lean](ProtogaLattice/Spec/Transcript/HashTree/Root.lean): The root of a hash tree as a computation on the permutation
+* [Tree.lean](ProtogaLattice/Spec/Transcript/HashTree/Tree.lean): A Merkle tree on DR-008's duplex sponge
 
 `PGLToMathlib/Algebra/MvPolynomial/`
 
@@ -3019,6 +3724,18 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [CompressionLane.lean](tests/Compression/CompressionLane.lean): The claims of the compression argument on the lane cube: soundness, completeness and the error at v1
 * [CompressionLib.lean](tests/Compression/CompressionLib.lean): The compression libraries: cubes, roots, densities, sum-check rounds and logUp
 * [CompressionVerifier.lean](tests/Compression/CompressionVerifier.lean): The compression verifier: its game and its soundness bound with ideal openings
+* [GameCompile.lean](tests/Compression/GameCompile.lean): The compile theorem at a game of one message and one challenge
+* [GameCompileComposed.lean](tests/Compression/GameCompileComposed.lean): The composed bound of the compiled verifier at two rounds
+* [GameCompileHandles.lean](tests/Compression/GameCompileHandles.lean): A codec for a game with finite messages, and the direct close's game with handles
+* [GameCompileJoint.lean](tests/Compression/GameCompileJoint.lean): The compiled verifier and an event of its queries on one permutation, at two rounds
+* [GameCompileNecessity.lean](tests/Compression/GameCompileNecessity.lean): The compile bound fails without the condition on the draws
+* [GameCompileNumbers.lean](tests/Compression/GameCompileNumbers.lean): The compiled bound at `2^64` queries, runs of six draws and density `2^-119`
+* [GameCompileRate8.lean](tests/Compression/GameCompileRate8.lean): The compile theorem at rate 8 and capacity 4
+* [GameCompileSimulator.lean](tests/Compression/GameCompileSimulator.lean): The simulator's bound at a game of one challenge
+* [GameCompileSimulatorRound.lean](tests/Compression/GameCompileSimulatorRound.lean): The simulator's bound at a game with a message, against an adversary that queries
+* [OpeningAssumption.lean](tests/Compression/OpeningAssumption.lean): Regressions for the assumption on the opening argument
+* [OpeningCanonicalCodes.lean](tests/Compression/OpeningCanonicalCodes.lean): Canonical codes of the committed game at the two toy protocols
+* [PrivateCoin.lean](tests/Compression/PrivateCoin.lean): A run with a coin of the experiment's own is the run of no prover without coins
 
 `tests/Exec/`
 
@@ -3049,6 +3766,7 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [ExecLaneFPrime.lean](tests/Exec/ExecLaneFPrime.lean): `F'` on the lane cube, its IVC and its package: DR-030's unit H4
 * [ExecLaneFinal.lean](tests/Exec/ExecLaneFinal.lean): The compressed final verifier and IVC knowledge with compressed final proofs on the lane cube
 * [ExecLaneKernels.lean](tests/Exec/ExecLaneKernels.lean): The lane prover's kernels as Lean identities
+* [ExecLaneRefresh.lean](tests/Exec/ExecLaneRefresh.lean): The executable refresh step on the lane cube
 * [ExecMemory.lean](tests/Exec/ExecMemory.lean): WASM geometry and memory circuit checks
 * [ExecMemoryModel.lean](tests/Exec/ExecMemoryModel.lean): Memory fingerprints, geometries and catalog events
 * [ExecMerged.lean](tests/Exec/ExecMerged.lean): DR-015's merged sum-check, executable: the round messages, the closed forms and the prover
@@ -3059,25 +3777,130 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [ExecPoseidon2.lean](tests/Exec/ExecPoseidon2.lean): Poseidon2 known-answer tests
 * [ExecRange.lean](tests/Exec/ExecRange.lean): DR-003's range proof as an executable reference
 * [ExecRq.lean](tests/Exec/ExecRq.lean): The executable ring `R_q` and its byte interfaces
+* [ExecTwoSlotReader.lean](tests/Exec/ExecTwoSlotReader.lean): Executable checks for slot selection, rejection and a refresh of the refresh slot
 
 `tests/Meta/`
 
+* [AccVerifierCompleteAxioms.lean](tests/Meta/AccVerifierCompleteAxioms.lean): Axiom audit for the completeness of the compiled accumulation verifier's circuit
+* [AccVerifierSoundAxioms.lean](tests/Meta/AccVerifierSoundAxioms.lean): Axiom audit for the soundness of the compiled accumulation verifier's circuit
+* [AccumulationAgreementAxioms.lean](tests/Meta/AccumulationAgreementAxioms.lean): Axiom audit for the agreement lemmas of the accumulation step's knowledge soundness
+* [AccumulationCompiledAxioms.lean](tests/Meta/AccumulationCompiledAxioms.lean): Axiom audit for the compiled accumulation step
+* [AccumulationCompiledBridgeAxioms.lean](tests/Meta/AccumulationCompiledBridgeAxioms.lean): Axiom audit for the path and the squeeze-event bridge of the compiled accumulation step
+* [AccumulationCompiledCountAxioms.lean](tests/Meta/AccumulationCompiledCountAxioms.lean): Axiom audit for the counting side of the compiled accumulation step
+* [AccumulationCompiledParseAxioms.lean](tests/Meta/AccumulationCompiledParseAxioms.lean): Axiom audit for the parsing of the compiled accumulation step's transcript
+* [AccumulationCompiledPathAxioms.lean](tests/Meta/AccumulationCompiledPathAxioms.lean): Axiom audit for the squeeze events of the compiled accumulation step
+* [AccumulationCompiledSoundAxioms.lean](tests/Meta/AccumulationCompiledSoundAxioms.lean): Axiom audit for the knowledge soundness of the compiled accumulation step
+* [AccumulationDensitiesAxioms.lean](tests/Meta/AccumulationDensitiesAxioms.lean): Axiom audit for the stand-alone density lemmas of the hash accumulation step
+* [AccumulationGameAxioms.lean](tests/Meta/AccumulationGameAxioms.lean): Axiom audit for the game of one step of hash-based accumulation
+* [AccumulationJoinAxioms.lean](tests/Meta/AccumulationJoinAxioms.lean): Axiom audit for the join of the code commitment and the accumulation relation
+* [AccumulationRelationAxioms.lean](tests/Meta/AccumulationRelationAxioms.lean): Axiom audit for the relations of hash-based accumulation
+* [AccumulationRoundsAxioms.lean](tests/Meta/AccumulationRoundsAxioms.lean): Axiom audit for the round functions of the two sum-checks of hash-based accumulation
+* [AccumulationSoundAxioms.lean](tests/Meta/AccumulationSoundAxioms.lean): Axiom audit for the knowledge soundness of one step of hash-based accumulation
 * [AdaptiveSecurityAxioms.lean](tests/Meta/AdaptiveSecurityAxioms.lean): Axiom checks for the adaptive fold and history security games
 * [AdaptiveSecurityStageAxioms.lean](tests/Meta/AdaptiveSecurityStageAxioms.lean): Axiom checks for adaptive fold and history lemmas, part 2
 * [AuditNegative.lean](tests/Meta/AuditNegative.lean): What `#audit_axioms` rejects
 * [AxiomAudit.lean](tests/Meta/AxiomAudit.lean): The fail-closed axiom audit command
+* [CanonicalCodesAxioms.lean](tests/Meta/CanonicalCodesAxioms.lean): Axiom audit for the canonical codes and the composition of bounded machines
+* [CertificateLongRunAxioms.lean](tests/Meta/CertificateLongRunAxioms.lean): Axiom audit for the certificate log and the long runs of the two-slot IVC under variant L
+* [CloseConsistencyAxioms.lean](tests/Meta/CloseConsistencyAxioms.lean): Axiom audit for the accumulator's claims as one form in its coefficients and one opening
+* [CloseConsistencyV1Axioms.lean](tests/Meta/CloseConsistencyV1Axioms.lean): Axiom audit for the check on the two tables at v1
+* [CloseLaneAxioms.lean](tests/Meta/CloseLaneAxioms.lean): Axiom audit for the closing lane of variant R: its meaning, its size and the variant's hashes
+* [CodeCommitmentAxioms.lean](tests/Meta/CodeCommitmentAxioms.lean): Axiom audit for linear codes, the interleaved code commitment and its extractor
+* [CompileGroundworkAxioms.lean](tests/Meta/CompileGroundworkAxioms.lean): Axiom audit for the permutation-model groundwork of the Fiat-Shamir compilation
 * [CompressedOpeningAxioms.lean](tests/Meta/CompressedOpeningAxioms.lean): Axiom checks for the Akita compressed opening verifier and soundness proofs
+* [CoordinateClaimAxioms.lean](tests/Meta/CoordinateClaimAxioms.lean): Axiom audit for the coordinate claim: the tower, the subfield sum-check and the reduction
+* [CorrelatedAgreementAxioms.lean](tests/Meta/CorrelatedAgreementAxioms.lean): Axiom audit for correlated agreement of Reed-Solomon codes within unique decoding
+* [CubeCellsNonVacuity.lean](tests/Meta/CubeCellsNonVacuity.lean): Non-vacuity of the cube members' completeness
+* [DirectCloseAccHonestAxioms.lean](tests/Meta/DirectCloseAccHonestAxioms.lean): Axiom audit for the honest prover of the direct close past the first refresh
+* [DirectCloseAccSetupAxioms.lean](tests/Meta/DirectCloseAccSetupAxioms.lean): Axiom audit for the register and the setup of the direct close past the first refresh
+* [DirectCloseAccumulatedAxioms.lean](tests/Meta/DirectCloseAccumulatedAxioms.lean): Axiom audit for the accumulator digests of a claim whose extraction is a history, and for
+* [DirectCloseArguedAxioms.lean](tests/Meta/DirectCloseArguedAxioms.lean): Axiom audit for the final composition around any argument with public rounds
+* [DirectCloseAxioms.lean](tests/Meta/DirectCloseAxioms.lean): Axiom audit for the direct close of variant R
+* [DirectCloseCubedAxioms.lean](tests/Meta/DirectCloseCubedAxioms.lean): Axiom audit for the cube members, the second register and the count with cube members
+* [DirectCloseFreeAxioms.lean](tests/Meta/DirectCloseFreeAxioms.lean): Axiom audit for the paths of a game, the main sum-check on two committed tables along a
+* [DirectCloseHiddenAxioms.lean](tests/Meta/DirectCloseHiddenAxioms.lean): Axiom audit for the register that keeps each accumulator's points committed
+* [DirectCloseHiddenHonestAxioms.lean](tests/Meta/DirectCloseHiddenHonestAxioms.lean): Axiom audit for the honest table of the register that keeps the points committed
+* [DirectCloseHiddenSharedAxioms.lean](tests/Meta/DirectCloseHiddenSharedAxioms.lean): Axiom audit for the register with committed points and each `D` named once
+* [DirectCloseHiddenSolvedAxioms.lean](tests/Meta/DirectCloseHiddenSolvedAxioms.lean): Axiom audit for the register whose message leaves out the values its last check is
+* [DirectCloseHiddenSplitAxioms.lean](tests/Meta/DirectCloseHiddenSplitAxioms.lean): Axiom audit for the register with each `µ` named with its word and three elements in
+* [DirectCloseHonestAxioms.lean](tests/Meta/DirectCloseHonestAxioms.lean): Axiom audit for the honest prover of the register of the direct close with drawn positions
+* [DirectCloseIdealLaneAxioms.lean](tests/Meta/DirectCloseIdealLaneAxioms.lean): Axiom audit for the ideal closing lane of the direct close
+* [DirectCloseModePin.lean](tests/Meta/DirectCloseModePin.lean): The mode of the closing lane: the five claims of the register in the deployed mode
+* [DirectCloseMovedAxioms.lean](tests/Meta/DirectCloseMovedAxioms.lean): Axiom audit for the register with committed points on a rearranged table
+* [DirectClosePairMainAxioms.lean](tests/Meta/DirectClosePairMainAxioms.lean): Axiom audit for the main sum-check on two committed tables and the committed tables of
+* [DirectClosePastRefreshAxioms.lean](tests/Meta/DirectClosePastRefreshAxioms.lean): Axiom audit for the register with cubes past the first refresh
+* [DirectCloseRegisterAxioms.lean](tests/Meta/DirectCloseRegisterAxioms.lean): Axiom audit for the closing lane in the register of the direct close
+* [DirectCloseSetupAxioms.lean](tests/Meta/DirectCloseSetupAxioms.lean): Axiom audit for the register and the setup of the direct close with drawn positions
+* [DirectCloseSimulatorAxioms.lean](tests/Meta/DirectCloseSimulatorAxioms.lean): Axiom audit for the simulator behind the compiled direct-close verifier
+* [DirectCloseSolvedEveryAxioms.lean](tests/Meta/DirectCloseSolvedEveryAxioms.lean): Axiom audit for the lift of every prover of the game around an argument, and of a register with a reduced message
+* [DirectCloseSolvedMovedAxioms.lean](tests/Meta/DirectCloseSolvedMovedAxioms.lean): Axiom audit for the register with every reduction of its message on a rearranged table
+* [DirectCloseWitnessAxioms.lean](tests/Meta/DirectCloseWitnessAxioms.lean): Axiom audit for the witnesses of the final proof's table game
+* [EncodeWeightsAxioms.lean](tests/Meta/EncodeWeightsAxioms.lean): Axiom audit for the claims on a codeword as linear forms in its message
 * [ExecIVCAxioms.lean](tests/Meta/ExecIVCAxioms.lean): Axiom checks for Exec.IVC and Protocols.IVC lemmas
+* [ExistsImplicationLint.lean](tests/Meta/ExistsImplicationLint.lean): Implications under an existential
+* [ExplicitAudit.lean](tests/Meta/ExplicitAudit.lean): The fail-closed audit of explicit definitions
+* [ExplicitAuditNegative.lean](tests/Meta/ExplicitAuditNegative.lean): What `#audit_explicit` rejects
+* [FinalAlignedInstanceAxioms.lean](tests/Meta/FinalAlignedInstanceAxioms.lean): Axiom audit for the chain to an instance of the milestone for the final register
+* [FinalArguedInstanceAxioms.lean](tests/Meta/FinalArguedInstanceAxioms.lean): Axiom audit for the truncated-table instance around any argument with public rounds
+* [FinalCompositionAxioms.lean](tests/Meta/FinalCompositionAxioms.lean): Axiom audit for the final verifier and the conditional end-to-end bound
+* [FinalHonestAxioms.lean](tests/Meta/FinalHonestAxioms.lean): Axiom audit for the honest families of the final composition
+* [FinalKeyedAxioms.lean](tests/Meta/FinalKeyedAxioms.lean): Axiom audit for the keyed codes of the table game and the codes that extend others
+* [FinalLevelAxioms.lean](tests/Meta/FinalLevelAxioms.lean): Axiom audit for the level and the numbers of the milestone of the final composition
+* [FinalMilestoneAxioms.lean](tests/Meta/FinalMilestoneAxioms.lean): Axiom audit for the repaired milestone of the final composition
+* [FinalPlanAxioms.lean](tests/Meta/FinalPlanAxioms.lean): Axiom audit for the plans of the games and the honest prover that plays them
+* [FinalSeparatedAxioms.lean](tests/Meta/FinalSeparatedAxioms.lean): Axiom audit for the milestone with the honest machines at profiles of their own, and
+* [FinalWitnessAxioms.lean](tests/Meta/FinalWitnessAxioms.lean): Axiom audit for the maps of game trees and the instance of the final composition
+* [FreeObjectLint.lean](tests/Meta/FreeObjectLint.lean): Hypotheses on a free object
+* [FreeRegisterAxioms.lean](tests/Meta/FreeRegisterAxioms.lean): Axiom audit for the game on any first table as the game of a register
+* [GameCompileAxioms.lean](tests/Meta/GameCompileAxioms.lean): Axiom audit for the compilation of a public-coin game over the duplex sponge
+* [GameCompileSimulatorAxioms.lean](tests/Meta/GameCompileSimulatorAxioms.lean): Axiom audit for the simulator of a compiled verifier as one prover with coins
+* [HashTreeAxioms.lean](tests/Meta/HashTreeAxioms.lean): Axiom audit for the hash tree on the sponge and its straight-line reader
 * [HistoryPhysicalAxioms.lean](tests/Meta/HistoryPhysicalAxioms.lean): Axiom checks for one-fold extraction on the physical permutation
 * [HistoryReplayReductionAxioms.lean](tests/Meta/HistoryReplayReductionAxioms.lean): Axiom checks for clear-file history replay and recovery
 * [HistoryStackingAxioms.lean](tests/Meta/HistoryStackingAxioms.lean): Axiom checks for the physical stacking challenge and its full-output retries
 * [KeyAndFoldCostAxioms.lean](tests/Meta/KeyAndFoldCostAxioms.lean): Axiom checks for the finite machines used by the v1 cost claims
+* [LaneRefreshAxioms.lean](tests/Meta/LaneRefreshAxioms.lean): Axiom audit for the refresh step on the lane cube
+* [LaneRefreshExecAxioms.lean](tests/Meta/LaneRefreshExecAxioms.lean): Axiom audit for the non-interactive refresh step on the lane cube
 * [NonVacuity.lean](tests/Meta/NonVacuity.lean): Non-vacuity of the soundness targets
 * [Notation.lean](tests/Meta/Notation.lean): Notation shared by the test files
+* [OpeningArgumentAxioms.lean](tests/Meta/OpeningArgumentAxioms.lean): Axiom audit for the assumption on the opening argument
 * [PremiseAudit.lean](tests/Meta/PremiseAudit.lean): Claims theorem and premise audit command
 * [PremiseCensus.lean](tests/Meta/PremiseCensus.lean): Explicit claims and their checked premise list
 * [ProfileReductionAxioms.lean](tests/Meta/ProfileReductionAxioms.lean): Axiom checks for security reductions and machine costs
+* [RStepAxioms.lean](tests/Meta/RStepAxioms.lean): Axiom audit for the step circuits of variant R
+* [RStepIdealAxioms.lean](tests/Meta/RStepIdealAxioms.lean): Axiom audit for the ideal step circuits of variant R
 * [RecursiveUpdateAxioms.lean](tests/Meta/RecursiveUpdateAxioms.lean): Axiom checks for recursive update machines
+* [SimulatorFollowupsAxioms.lean](tests/Meta/SimulatorFollowupsAxioms.lean): Axiom audit for the simulator's bound at variant R's sizes, its numbers and its test
+* [SpotDeciderAxioms.lean](tests/Meta/SpotDeciderAxioms.lean): Axiom audit for the spot-check decider of a hash accumulator
+* [StatementLint.lean](tests/Meta/StatementLint.lean): Statement linters and their report
+* [StatementLintTest.lean](tests/Meta/StatementLintTest.lean): What the statement linters report
+* [StructurePropFieldLint.lean](tests/Meta/StructurePropFieldLint.lean): Structure fields that hold a proposition or a predicate
+* [SystematicConsistencyAxioms.lean](tests/Meta/SystematicConsistencyAxioms.lean): Axiom audit for a message and its interpolant's coefficients, tied at one random point
+* [TwoAccumulatorAxioms.lean](tests/Meta/TwoAccumulatorAxioms.lean): Axiom audit for the two-slot schedule, reader and reverse walk
+* [TwoSlotChainAxioms.lean](tests/Meta/TwoSlotChainAxioms.lean): Axiom audit for the two-slot run on the lane cube
+* [TwoSlotClassesAxioms.lean](tests/Meta/TwoSlotClassesAxioms.lean): Axiom audit for the machine classes at which the two-slot knowledge hypotheses hold
+* [TwoSlotFoldKnowledgeAxioms.lean](tests/Meta/TwoSlotFoldKnowledgeAxioms.lean): Axiom audit for the two-slot fold's special soundness on trees and the open step above it
+* [TwoSlotIdealAxioms.lean](tests/Meta/TwoSlotIdealAxioms.lean): Axiom audit for the ideal scheme of variant R at the abstract level
+* [TwoSlotIdealNonVacuity.lean](tests/Meta/TwoSlotIdealNonVacuity.lean): Non-vacuity of the ideal scheme of variant R at the abstract level
+* [TwoSlotInstanceAxioms.lean](tests/Meta/TwoSlotInstanceAxioms.lean): Axiom audit for the two-slot IVC on the lane cube and its checked-witness verifier
+* [TwoSlotLongRunAxioms.lean](tests/Meta/TwoSlotLongRunAxioms.lean): Axiom audit for the additive one-fold knowledge assumption of the two-slot scheme and its long runs
+* [TwoSlotRAxioms.lean](tests/Meta/TwoSlotRAxioms.lean): Axiom audit for the specification of variant R
+* [TwoSlotRCompleteAxioms.lean](tests/Meta/TwoSlotRCompleteAxioms.lean): Axiom audit for the completeness of variant R
+* [TwoSlotRGapsAxioms.lean](tests/Meta/TwoSlotRGapsAxioms.lean): Audit of variant R's counted final verifier, encoder-only code and commitment bounds
+* [TwoSlotRHonestExtractAxioms.lean](tests/Meta/TwoSlotRHonestExtractAxioms.lean): Axiom audit for the extractor of variant R's ideal scheme on the honest claim
+* [TwoSlotRProverExplicitAxioms.lean](tests/Meta/TwoSlotRProverExplicitAxioms.lean): Audit of the explicit honest prover of variant R
+* [TwoSlotRResidualsAxioms.lean](tests/Meta/TwoSlotRResidualsAxioms.lean): Audit of variant R's honest run and commitment lower bounds
+* [TwoSlotRStatementAxioms.lean](tests/Meta/TwoSlotRStatementAxioms.lean): Audit of variant R's whole-verifier calls, proof size and honest prover's calls
+* [TwoSlotRWalkAxioms.lean](tests/Meta/TwoSlotRWalkAxioms.lean): Axiom audit for the extractor's walk on the honest claim of variant R
+* [TwoSlotRefreshGadgetAxioms.lean](tests/Meta/TwoSlotRefreshGadgetAxioms.lean): Axiom audit for the refresh fold verifier of the two-slot step circuit
+* [TwoSlotScheduledAxioms.lean](tests/Meta/TwoSlotScheduledAxioms.lean): Axiom audit for runs on the two-slot schedule and the rest block
+* [TwoSlotSchemeAxioms.lean](tests/Meta/TwoSlotSchemeAxioms.lean): Axiom audit for the two-slot IVC scheme, its frame verifier and its norm bounds
+* [TwoSlotStepAxioms.lean](tests/Meta/TwoSlotStepAxioms.lean): Axiom audit for the two-slot step circuits, their light verifier and their layouts
+* [TwoSlotStepCompleteAxioms.lean](tests/Meta/TwoSlotStepCompleteAxioms.lean): Axiom audit for the completeness, the size and the span layout of the two-slot step circuits
+* [TwoSlotV1ClosureAxioms.lean](tests/Meta/TwoSlotV1ClosureAxioms.lean): Axiom audit for the refresh step circuit's size and the two-slot step circuits at v1
+* [UnusedPropHypLint.lean](tests/Meta/UnusedPropHypLint.lean): Unused propositional hypotheses of a theorem
+* [WeightStructureAxioms.lean](tests/Meta/WeightStructureAxioms.lean): Axiom audit for the structure of the weight tables: which of them a sum-check can replace
+* [WeightTableCostAxioms.lean](tests/Meta/WeightTableCostAxioms.lean): Axiom audit for the verifier's cost of the weight tables, in multiplications
 
 `tests/Paper/`
 
@@ -3088,20 +3911,77 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [RangeProof.lean](tests/Paper/RangeProof.lean): Appendix C: the sumcheck, Π_NC and the Neo embedding
 * [SchwartzZippel.lean](tests/Paper/SchwartzZippel.lean): Lemma 1: Schwartz–Zippel over a sampling set
 
+`tests/Research/`
+
+* [CycloRefresh.lean](tests/Research/CycloRefresh.lean): Axiom audit for the experimental Cyclo refresh proofs
+* [SingleRefresh.lean](tests/Research/SingleRefresh.lean): Axiom audit for the single-accumulator host experiment
+* [SingleWarp.lean](tests/Research/SingleWarp.lean): Axiom audit for the experimental WARP decoder
+
+`tests/Research/CycloRefresh/`
+
+* [Budget.lean](tests/Research/CycloRefresh/Budget.lean): Expected replay work and the loss from a fixed cutoff
+* [Chain.lean](tests/Research/CycloRefresh/Chain.lean): Reverse induction through a single sequence of refreshes
+* [Checkpoint.lean](tests/Research/CycloRefresh/Checkpoint.lean): Projecting a certified terminal outcome to the running commitment
+* [Checks.lean](tests/Research/CycloRefresh/Checks.lean): Replay cutoffs, missing alternatives and a 209-step counter example
+* [Composition.lean](tests/Research/CycloRefresh/Composition.lean): Application history and error bounds for paired reset transcripts
+* [Fork.lean](tests/Research/CycloRefresh/Fork.lean): Opening eleven reset columns from aligned challenge pairs
+* [Interval.lean](tests/Research/CycloRefresh/Interval.lean): Balanced ternary recovery in the shifted accumulator
+* [Loss.lean](tests/Research/CycloRefresh/Loss.lean): Two-refresh extraction loss with checkpoint, range and timeout costs
+* [Nested.lean](tests/Research/CycloRefresh/Nested.lean): The two-refresh replay schedule and its finite error and work bounds
+* [Opening.lean](tests/Research/CycloRefresh/Opening.lean): Commitment and norm of the reconstructed parent opening
+* [PathWork.lean](tests/Research/CycloRefresh/PathWork.lean): Lazy retry samples, bounded search and total cost with terminal decoding
+* [Reduction.lean](tests/Research/CycloRefresh/Reduction.lean): Opening extraction at step 130 from certified, statement-bound terminal replays
+* [Replay.lean](tests/Research/CycloRefresh/Replay.lean): Finite counting bounds for sparse replay searches
+* [ReplayPath.lean](tests/Research/CycloRefresh/ReplayPath.lean): Cost and failure mass of replays reached through earlier successful forks
+* [RoundTrip.lean](tests/Research/CycloRefresh/RoundTrip.lean): Recovery of all eleven inputs with different light suffixes
+* [Scan.lean](tests/Research/CycloRefresh/Scan.lean): Bounded search for the first accepting replay
+* [Schedule.lean](tests/Research/CycloRefresh/Schedule.lean): One-coordinate replay from the original transcript
+* [Split.lean](tests/Research/CycloRefresh/Split.lean): The pending input at the split terminal and the missing one-step running slice
+* [Suffix.lean](tests/Research/CycloRefresh/Suffix.lean): Accounting for a changed hard witness and light updates
+* [Tail.lean](tests/Research/CycloRefresh/Tail.lean): Extracting light inputs and the hard witness from terminal challenge pairs
+* [Transcript.lean](tests/Research/CycloRefresh/Transcript.lean): Public commitment equations on the two-refresh replay schedule
+* [Transfer.lean](tests/Research/CycloRefresh/Transfer.lean): Transferring single-run error bounds to selected replays
+* [TwoChecks.lean](tests/Research/CycloRefresh/TwoChecks.lean): Paired terminal results with different hard and light witnesses
+* [TwoRefresh.lean](tests/Research/CycloRefresh/TwoRefresh.lean): Reconstructing the parent of the second refresh without a light witness log
+
+`tests/Research/SingleRefresh/`
+
+* [History.lean](tests/Research/SingleRefresh/History.lean): Application continuity and refresh counts for host-checked histories
+
+`tests/Research/SingleWarp/`
+
+* [Adaptive.lean](tests/Research/SingleWarp/Adaptive.lean): Adaptive cancellation bound for independent folding challenges
+* [Checkpoints.lean](tests/Research/SingleWarp/Checkpoints.lean): Decoding partial observations and recovering previous openings
+* [History.lean](tests/Research/SingleWarp/History.lean): Counting interval reads for a verified history with a terminal tail
+* [Words.lean](tests/Research/SingleWarp/Words.lean): Detecting malformed input words in an ideal linear fold
+
 `tests/V1/`
 
+* [AccumulationCompiled.lean](tests/V1/AccumulationCompiled.lean): A small instance of the compiled accumulation step
+* [AccumulationCompiledSound.lean](tests/V1/AccumulationCompiledSound.lean): Knowledge soundness of the compiled accumulation step at v1
+* [AccumulationCompiledV1.lean](tests/V1/AccumulationCompiledV1.lean): The compiled accumulation step at v1, counted
+* [AccumulationJoin.lean](tests/V1/AccumulationJoin.lean): The accumulation relation at v1
+* [AccumulationRelation.lean](tests/V1/AccumulationRelation.lean): The two-slot step circuits at v1 as systems of polynomial equations
+* [AccumulationRounds.lean](tests/V1/AccumulationRounds.lean): The degree of the first sum-check's rounds at v1
+* [AccumulationSound.lean](tests/V1/AccumulationSound.lean): Knowledge soundness of one accumulation step at v1
+* [AccumulationStepError.lean](tests/V1/AccumulationStepError.lean): The error terms of one accumulation step at v1
 * [Binding.lean](tests/V1/Binding.lean): The binding route: v1's step at `k = 1` from a fraction of the challenges
 * [CCSStep.lean](tests/V1/CCSStep.lean): DR-010: a CCS over `F_q`, its public columns and its fresh witnesses
 * [Chain.lean](tests/V1/Chain.lean): S1 targets: does extraction compose across a schedule?
+* [CodeCommitment.lean](tests/V1/CodeCommitment.lean): The code commitment: a Reed-Solomon code, a committed interleaved word, and its extractor
+* [CompileGroundwork.lean](tests/V1/CompileGroundwork.lean): The permutation-model groundwork at v1's sponge
 * [Corollary1.lean](tests/V1/Corollary1.lean): Definition 7 and Corollary 1
 * [FrozenClaims.lean](tests/V1/FrozenClaims.lean): Transitive statement fingerprints for the v1 comparator targets
+* [HashTree.lean](tests/V1/HashTree.lean): The hash tree on the sponge: completeness, the reader, and its error
 * [Knowledge.lean](tests/V1/Knowledge.lean): Knowledge soundness: special soundness on trees, and v1's knowledge errors
+* [LaneRefresh.lean](tests/V1/LaneRefresh.lean): The refresh step on v1's lane cube: counted, complete and extractable
 * [LaneRun.lean](tests/V1/LaneRun.lean): DR-030: v1's run on the lane cube, its extraction at `κ = 17`, completeness and non-vacuity
 * [LaneStep.lean](tests/V1/LaneStep.lean): DR-030: v1's step on the lane cube, its knowledge error, its trees and its binding route
 * [MergedFrontEnd.lean](tests/V1/MergedFrontEnd.lean): DR-015: the accumulator with a carried point, the batching identity, `σ` and the merged front end
 * [MergedStep.lean](tests/V1/MergedStep.lean): v1's step: the fold at degree `1` with `σ`, path independence and completeness
 * [Nega64.lean](tests/V1/Nega64.lean): DR-022's ring `F_q[X]/(X^64 + 1)`: norms, challenges, units, digits and the range proof
 * [Profile.lean](tests/V1/Profile.lean): v1's parameter profile
+* [RGadgetCounts.lean](tests/V1/RGadgetCounts.lean): Variant R's sponge, path and position gadgets, counted
 * [Repaired.lean](tests/V1/Repaired.lean): DR-004, the deferred boot: the gated system, sub-digits, completeness, non-vacuity and the profile
 * [Schedule.lean](tests/V1/Schedule.lean): Schedules of folds and boots: completeness and the norm budget
 * [SlackFold.lean](tests/V1/SlackFold.lean): DR-001: the slack-variable fold, and PGL-Boot on its accumulator
@@ -3109,3 +3989,149 @@ Every Lean module of the package by folder, with the title of its module docstri
 * [StackChain.lean](tests/V1/StackChain.lean): DR-027: the stacked light chain
 * [StackRun.lean](tests/V1/StackRun.lean): The stacked run: the model, completeness and non-vacuity
 * [StepNonVacuity.lean](tests/V1/StepNonVacuity.lean): Non-vacuity of Corollary 1's soundness target
+* [Tower4.lean](tests/V1/Tower4.lean): The concrete challenge field of v1: `F_q[v]/(v^4 − 2)`
+* [TwoSlotCertificate.lean](tests/V1/TwoSlotCertificate.lean): The certificate log at v1
+* [TwoSlotCertificateComplete.lean](tests/V1/TwoSlotCertificateComplete.lean): Completeness of the certificate log at v1, for any number of columns from `2^19`
+* [TwoSlotCertificateFirstFail.lean](tests/V1/TwoSlotCertificateFirstFail.lean): The long-run theorem of variant L at v1, with one step error a chain
+* [TwoSlotCertificateNonVacuity.lean](tests/V1/TwoSlotCertificateNonVacuity.lean): Non-vacuity of the joint statement of variant L at v1
+* [TwoSlotCertificateRun.lean](tests/V1/TwoSlotCertificateRun.lean): Completeness of the certificate log at v1, at every chain bound
+* [TwoSlotChain.lean](tests/V1/TwoSlotChain.lean): The two-slot run on v1's lane cube: extraction, norms, the honest run and non-vacuity
+* [TwoSlotClasses.lean](tests/V1/TwoSlotClasses.lean): Machine classes at which the class hypotheses of the two-slot knowledge theorem hold at v1
+* [TwoSlotClosed.lean](tests/V1/TwoSlotClosed.lean): The two-slot IVC at v1 over its two step circuits, with no step-circuit hypothesis
+* [TwoSlotIVC.lean](tests/V1/TwoSlotIVC.lean): The two-slot IVC over the steps on the lane cube at v1's sizes, with `K = 9` and `K = 10`
+* [TwoSlotLongRun.lean](tests/V1/TwoSlotLongRun.lean): Long runs of the two-slot IVC at v1 from one additive knowledge assumption on a fold
+* [TwoSlotNumbers.lean](tests/V1/TwoSlotNumbers.lean): Two-slot norm bounds at nine and ten digits, and the fold verifier on a toy scheme
+* [TwoSlotSchedule.lean](tests/V1/TwoSlotSchedule.lean): Base step, alternating slots and consecutive refreshes
+* [TwoSlotStep.lean](tests/V1/TwoSlotStep.lean): The light step circuit of the two-slot IVC at v1's sizes
+* [TwoSlotStepCount.lean](tests/V1/TwoSlotStepCount.lean): The steps of each kind at v1's cap of 64, in closed form
+
+`tests/V1R/`
+
+* [AccVerifierCount.lean](tests/V1R/AccVerifierCount.lean): The compiled accumulation verifier's circuit at variant R's sizes
+* [AccVerifierR.lean](tests/V1R/AccVerifierR.lean): The verifier's circuit at the compiled step of variant R
+* [AccumulationCompiledR.lean](tests/V1R/AccumulationCompiledR.lean): The compiled accumulation step at variant R's sizes
+* [AccumulationStepR.lean](tests/V1R/AccumulationStepR.lean): One accumulation step at variant R's sizes
+* [CertTagsR.lean](tests/V1R/CertTagsR.lean): The parameter words and certificate tags of variant R at v1, and the form of a deployed target
+* [DirectCloseNumbers.lean](tests/V1R/DirectCloseNumbers.lean): The direct close of variant R at v1: the error and the calls in closed form
+* [RStepCount.lean](tests/V1R/RStepCount.lean): The step circuits of variant R at variant R's sizes
+* [RStepCountTen.lean](tests/V1R/RStepCountTen.lean): The refresh circuits of variant R with 10 children
+* [TwoSlotIvcSound.lean](tests/V1R/TwoSlotIvcSound.lean): The two-slot IVC at the v1 sizes: the top soundness statement
+* [TwoSlotIvcSoundToy.lean](tests/V1R/TwoSlotIvcSoundToy.lean): The two-slot IVC on bytes: a toy row at which the verifier accepts, and is broken
+* [TwoSlotRAlignedTableGameTransfer.lean](tests/V1R/TwoSlotRAlignedTableGameTransfer.lean): Variant R at its sizes: the open obligation of the table game of the register with every
+* [TwoSlotRApplicationComplete.lean](tests/V1R/TwoSlotRApplicationComplete.lean): Completeness of variant R at its sizes for every run of the application
+* [TwoSlotRApplicationRun.lean](tests/V1R/TwoSlotRApplicationRun.lean): The application's run of variant R at its sizes, at each scheme and number of children
+* [TwoSlotRBlockFit.lean](tests/V1R/TwoSlotRBlockFit.lean): Arithmetic on the measured dimensions: no block is defined
+* [TwoSlotRCommitLower.lean](tests/V1R/TwoSlotRCommitLower.lean): Variant R at its sizes: how few calls compute a commitment
+* [TwoSlotRCubeCount.lean](tests/V1R/TwoSlotRCubeCount.lean): Variant R at its sizes: the rows with a seventh power, and the room for their cubes
+* [TwoSlotRDirectClose.lean](tests/V1R/TwoSlotRDirectClose.lean): The ideal direct close of variant R at its sizes: the error in closed form
+* [TwoSlotRDirectCloseAccCubed.lean](tests/V1R/TwoSlotRDirectCloseAccCubed.lean): Variant R past the first refresh: the register with cube and tower members, degree 4
+* [TwoSlotRDirectCloseAccEvery.lean](tests/V1R/TwoSlotRDirectCloseAccEvery.lean): Variant R at its sizes: every prover past the first refresh, and the terms on Poseidon2
+* [TwoSlotRDirectCloseAccHonest.lean](tests/V1R/TwoSlotRDirectCloseAccHonest.lean): Variant R at its sizes: the setup past the first refresh accepts an accepted claim
+* [TwoSlotRDirectCloseAccLogged.lean](tests/V1R/TwoSlotRDirectCloseAccLogged.lean): Variant R at its sizes: an honest run with legal positions past the first refresh
+* [TwoSlotRDirectCloseAccOpen.lean](tests/V1R/TwoSlotRDirectCloseAccOpen.lean): Variant R at its sizes: the family of instances that a seed keys
+* [TwoSlotRDirectCloseAccSetup.lean](tests/V1R/TwoSlotRDirectCloseAccSetup.lean): Variant R at its sizes: the constructed setup for a run past its first refresh
+* [TwoSlotRDirectCloseAligned.lean](tests/V1R/TwoSlotRDirectCloseAligned.lean): Variant R past the first refresh: the cells committed before the challenges in aligned blocks
+* [TwoSlotRDirectCloseAlignedFree.lean](tests/V1R/TwoSlotRDirectCloseAlignedFree.lean): Variant R past the first refresh: the game whose first committed table is any table of the
+* [TwoSlotRDirectCloseAlignedFreeAnchors.lean](tests/V1R/TwoSlotRDirectCloseAlignedFreeAnchors.lean): Variant R past the first refresh, the game on any first table: the accumulators of a claim
+* [TwoSlotRDirectCloseAlignedFreeClear.lean](tests/V1R/TwoSlotRDirectCloseAlignedFreeClear.lean): Variant R past the first refresh: the output of a play on any first table is a function of
+* [TwoSlotRDirectCloseAlignedFreeEvery.lean](tests/V1R/TwoSlotRDirectCloseAlignedFreeEvery.lean): Variant R at its sizes: every prover of the game on any first table of the aligned blocks,
+* [TwoSlotRDirectCloseAlignedFreeHonest.lean](tests/V1R/TwoSlotRDirectCloseAlignedFreeHonest.lean): Variant R past the first refresh: the game whose first committed table is any table accepts
+* [TwoSlotRDirectCloseAlignedFreeIdeal.lean](tests/V1R/TwoSlotRDirectCloseAlignedFreeIdeal.lean): Variant R at its sizes: the ideal closing lane for the game on any first table of the
+* [TwoSlotRDirectCloseAlignedFreeRegister.lean](tests/V1R/TwoSlotRDirectCloseAlignedFreeRegister.lean): Variant R past the first refresh: the game on any first table of the aligned blocks is the
+* [TwoSlotRDirectCloseAlignedFreeWitness.lean](tests/V1R/TwoSlotRDirectCloseAlignedFreeWitness.lean): Variant R at its sizes: one honest prover of the game on any first table with the ideal
+* [TwoSlotRDirectCloseAlignedGroups.lean](tests/V1R/TwoSlotRDirectCloseAlignedGroups.lean): Variant R past the first refresh: the committed tables of the register on an aligned map
+* [TwoSlotRDirectCloseAlignedGroupsHonest.lean](tests/V1R/TwoSlotRDirectCloseAlignedGroupsHonest.lean): Variant R at its sizes: runs that the game on two committed tables accepts, with the
+* [TwoSlotRDirectCloseAlignedHonest.lean](tests/V1R/TwoSlotRDirectCloseAlignedHonest.lean): Variant R at its sizes: the register on an aligned map accepts the honest prover
+* [TwoSlotRDirectCloseAlignedShared.lean](tests/V1R/TwoSlotRDirectCloseAlignedShared.lean): Variant R at its sizes: the register with each `D` named once, on an aligned map
+* [TwoSlotRDirectCloseAlignedSolved.lean](tests/V1R/TwoSlotRDirectCloseAlignedSolved.lean): Variant R past the first refresh: the register with every reduction of its message, on an
+* [TwoSlotRDirectCloseAlignedSolvedEvery.lean](tests/V1R/TwoSlotRDirectCloseAlignedSolvedEvery.lean): Variant R at its sizes: every prover of the game of the register with every reduction of its
+* [TwoSlotRDirectCloseAlignedSolvedHonest.lean](tests/V1R/TwoSlotRDirectCloseAlignedSolvedHonest.lean): Variant R at its sizes: the register with every reduction of its message, on an aligned
+* [TwoSlotRDirectCloseAlignedSolvedIdeal.lean](tests/V1R/TwoSlotRDirectCloseAlignedSolvedIdeal.lean): Variant R at its sizes: the ideal closing lane for the register with every reduction of its
+* [TwoSlotRDirectCloseAlignedSolvedLogged.lean](tests/V1R/TwoSlotRDirectCloseAlignedSolvedLogged.lean): Variant R at its sizes: an honest run with legal positions of the game of the register with
+* [TwoSlotRDirectCloseAlignedSolvedWitness.lean](tests/V1R/TwoSlotRDirectCloseAlignedSolvedWitness.lean): Variant R at its sizes: one honest prover of the reduced register with the ideal lane over
+* [TwoSlotRDirectCloseCanonicalCodes.lean](tests/V1R/TwoSlotRDirectCloseCanonicalCodes.lean): Variant R at its sizes: the canonical codes of the table game of the deployed register
+* [TwoSlotRDirectCloseCoin.lean](tests/V1R/TwoSlotRDirectCloseCoin.lean): Variant R at its sizes: the compact game of the direct close with drawn positions
+* [TwoSlotRDirectCloseCoinChecked.lean](tests/V1R/TwoSlotRDirectCloseCoinChecked.lean): Axiom audit for the compiled direct close followed by the ideal check
+* [TwoSlotRDirectCloseCoinCompiled.lean](tests/V1R/TwoSlotRDirectCloseCoinCompiled.lean): Variant R: the direct close's game compiled over a duplex sponge, at the tree's setups
+* [TwoSlotRDirectCloseCoinRuns.lean](tests/V1R/TwoSlotRDirectCloseCoinRuns.lean): Variant R: the runs of draws of the direct close's game, audited
+* [TwoSlotRDirectCloseCoinWire.lean](tests/V1R/TwoSlotRDirectCloseCoinWire.lean): Axiom audit for the lengths of the direct close's proof string
+* [TwoSlotRDirectCloseCompact.lean](tests/V1R/TwoSlotRDirectCloseCompact.lean): Variant R at its sizes: the compact compression game of the direct close
+* [TwoSlotRDirectCloseComposed.lean](tests/V1R/TwoSlotRDirectCloseComposed.lean): Variant R at its sizes: the direct close's game and the ideal extractor in one experiment
+* [TwoSlotRDirectCloseCompressedHonest.lean](tests/V1R/TwoSlotRDirectCloseCompressedHonest.lean): Variant R at its sizes: the class of the open proposition holds an honest family
+* [TwoSlotRDirectCloseCompressedTransfer.lean](tests/V1R/TwoSlotRDirectCloseCompressedTransfer.lean): Variant R at its sizes: the open obligation of the table game of the deployed register
+* [TwoSlotRDirectCloseCompression.lean](tests/V1R/TwoSlotRDirectCloseCompression.lean): Variant R at its sizes: the compression game of the direct close
+* [TwoSlotRDirectCloseCubed.lean](tests/V1R/TwoSlotRDirectCloseCubed.lean): Variant R at its sizes: the register with cube members, a sum-check of degree 4
+* [TwoSlotRDirectCloseCubedHonest.lean](tests/V1R/TwoSlotRDirectCloseCubedHonest.lean): Variant R at its sizes: the register with cube members accepts the honest prover
+* [TwoSlotRDirectCloseGameComplete.lean](tests/V1R/TwoSlotRDirectCloseGameComplete.lean): Variant R at its sizes: the direct close's game accepts the honest prover
+* [TwoSlotRDirectCloseHidden.lean](tests/V1R/TwoSlotRDirectCloseHidden.lean): Variant R past the first refresh: the register that keeps the accumulators' points committed
+* [TwoSlotRDirectCloseHiddenCells.lean](tests/V1R/TwoSlotRDirectCloseHiddenCells.lean): Variant R past the first refresh: the cells of the register that keeps the points committed
+* [TwoSlotRDirectCloseHiddenHonest.lean](tests/V1R/TwoSlotRDirectCloseHiddenHonest.lean): Variant R at its sizes: the register with committed points accepts the honest prover
+* [TwoSlotRDirectCloseHiddenShared.lean](tests/V1R/TwoSlotRDirectCloseHiddenShared.lean): Variant R past the first refresh: the register with committed points and each `D` named once
+* [TwoSlotRDirectCloseHiddenSolved.lean](tests/V1R/TwoSlotRDirectCloseHiddenSolved.lean): Variant R past the first refresh: the register whose message leaves out two values of each
+* [TwoSlotRDirectCloseHiddenSplit.lean](tests/V1R/TwoSlotRDirectCloseHiddenSplit.lean): Variant R past the first refresh: the register with committed points, each `µ` named with
+* [TwoSlotRDirectCloseHonest.lean](tests/V1R/TwoSlotRDirectCloseHonest.lean): Variant R at its sizes: the constructed setup accepts what the clear final verifier accepts
+* [TwoSlotRDirectCloseIdealLane.lean](tests/V1R/TwoSlotRDirectCloseIdealLane.lean): Variant R at its sizes: the ideal closing lane past the first refresh
+* [TwoSlotRDirectCloseIdealLaneJoint.lean](tests/V1R/TwoSlotRDirectCloseIdealLaneJoint.lean): Variant R at its sizes: the ideal lane's bound on the lift alone
+* [TwoSlotRDirectCloseIdealLaneRegression.lean](tests/V1R/TwoSlotRDirectCloseIdealLaneRegression.lean): The ideal closing lane: regression tests from its review
+* [TwoSlotRDirectCloseIdealLaneWitness.lean](tests/V1R/TwoSlotRDirectCloseIdealLaneWitness.lean): Variant R at its sizes: one honest prover of the ideal lane over the uniform permutation
+* [TwoSlotRDirectCloseNonInteractive.lean](tests/V1R/TwoSlotRDirectCloseNonInteractive.lean): Variant R at its sizes: the non-interactive direct close
+* [TwoSlotRDirectCloseOffTag.lean](tests/V1R/TwoSlotRDirectCloseOffTag.lean): Variant R at v1: the ideal direct close queries off the tag of the final proof's sponge
+* [TwoSlotRDirectCloseRun.lean](tests/V1R/TwoSlotRDirectCloseRun.lean): The direct close of variant R at its sizes: the honest prover, and the claims with 9 children
+* [TwoSlotRDirectCloseSetup.lean](tests/V1R/TwoSlotRDirectCloseSetup.lean): Variant R at its sizes: the constructed setup of the game with drawn positions
+* [TwoSlotRDirectCloseSimulator.lean](tests/V1R/TwoSlotRDirectCloseSimulator.lean): Variant R at its sizes: the compiled direct close against the simulator of its adversary
+* [TwoSlotRDirectCloseTableCut.lean](tests/V1R/TwoSlotRDirectCloseTableCut.lean): Variant R at its sizes: no prover of the table game escapes by a table past `2^29` cells
+* [TwoSlotRDirectCloseTen.lean](tests/V1R/TwoSlotRDirectCloseTen.lean): The direct close of variant R with 10 children
+* [TwoSlotRDirectCloseTransfer.lean](tests/V1R/TwoSlotRDirectCloseTransfer.lean): The direct close at v1: the deployed instance meets the hypotheses of its open proposition
+* [TwoSlotRDirectCloseTransferTen.lean](tests/V1R/TwoSlotRDirectCloseTransferTen.lean): The direct close at v1 with ten children: the hypotheses of its open proposition hold
+* [TwoSlotRDirectCloseVerifier.lean](tests/V1R/TwoSlotRDirectCloseVerifier.lean): The clear direct close of variant R at its sizes: the verifier's calls and the proof's size
+* [TwoSlotRExplicitTen.lean](tests/V1R/TwoSlotRExplicitTen.lean): Variant R with 10 children: the honest prover as a function and as an adversary
+* [TwoSlotRFinalAlignedCodes.lean](tests/V1R/TwoSlotRFinalAlignedCodes.lean): Variant R at its sizes: the canonical codes of the game of the register of degree 4 on an
+* [TwoSlotRFinalAlignedDegenerate.lean](tests/V1R/TwoSlotRFinalAlignedDegenerate.lean): Variant R at its sizes: degenerate parameters of the milestone of the register of degree 4
+* [TwoSlotRFinalAlignedHonest.lean](tests/V1R/TwoSlotRFinalAlignedHonest.lean): Variant R at its sizes: an instance of the milestone of the register of degree 4 on an
+* [TwoSlotRFinalAlignedMilestone.lean](tests/V1R/TwoSlotRFinalAlignedMilestone.lean): Variant R at its sizes: the milestone for the final verifier of the register with every
+* [TwoSlotRFinalAlignedSolved.lean](tests/V1R/TwoSlotRFinalAlignedSolved.lean): Variant R at its sizes: the conditional end-to-end bound for the final verifier of the
+* [TwoSlotRFinalAlignedWitness.lean](tests/V1R/TwoSlotRFinalAlignedWitness.lean): Variant R at its sizes: truncated tables as commitments for the register of degree 4 on an
+* [TwoSlotRFinalComposition.lean](tests/V1R/TwoSlotRFinalComposition.lean): Variant R at its sizes: the conditional end-to-end bound for the final verifier
+* [TwoSlotRFinalExplicit.lean](tests/V1R/TwoSlotRFinalExplicit.lean): Variant R at its sizes: the honest prover of a run as a definition, and the milestone at it
+* [TwoSlotRFinalFreeCodes.lean](tests/V1R/TwoSlotRFinalFreeCodes.lean): Variant R at its sizes: the canonical codes of the game on any first table of the aligned
+* [TwoSlotRFinalFreeDegenerate.lean](tests/V1R/TwoSlotRFinalFreeDegenerate.lean): Variant R at its sizes: degenerate parameters of the milestone of the game on any first
+* [TwoSlotRFinalFreeHonest.lean](tests/V1R/TwoSlotRFinalFreeHonest.lean): Variant R at its sizes: an instance of the milestone of the game on any first table of the
+* [TwoSlotRFinalFreeMilestone.lean](tests/V1R/TwoSlotRFinalFreeMilestone.lean): Variant R at its sizes: the milestone for the final verifier of the game on any first table
+* [TwoSlotRFinalFreeSeparated.lean](tests/V1R/TwoSlotRFinalFreeSeparated.lean): Variant R at its sizes: the milestone of the game on any first table, with the honest
+* [TwoSlotRFinalFreeSolved.lean](tests/V1R/TwoSlotRFinalFreeSolved.lean): Variant R at its sizes: the conditional end-to-end bound for the final verifier of the
+* [TwoSlotRFinalFreeWitness.lean](tests/V1R/TwoSlotRFinalFreeWitness.lean): Variant R at its sizes: truncated tables as commitments for the game on any first table
+* [TwoSlotRFinalHonest.lean](tests/V1R/TwoSlotRFinalHonest.lean): Variant R at its sizes: the honest families of the truncated tables
+* [TwoSlotRFinalNonVacuity.lean](tests/V1R/TwoSlotRFinalNonVacuity.lean): Variant R at its sizes: the final verifier and its bound are not empty
+* [TwoSlotRFinalWitness.lean](tests/V1R/TwoSlotRFinalWitness.lean): Variant R at its sizes: the final composition for truncated tables as commitments
+* [TwoSlotRFreeTableGameTransfer.lean](tests/V1R/TwoSlotRFreeTableGameTransfer.lean): Variant R at its sizes: the open obligation of the table game on any first table of the
+* [TwoSlotRHonest.lean](tests/V1R/TwoSlotRHonest.lean): Variant R at its sizes: the honest prover as an adversary of the ideal scheme
+* [TwoSlotRHonestExact.lean](tests/V1R/TwoSlotRHonestExact.lean): Variant R at its sizes: the extractor returns the honest run
+* [TwoSlotRIdeal.lean](tests/V1R/TwoSlotRIdeal.lean): The ideal scheme of variant R at its sizes: the error in closed form
+* [TwoSlotRIdealRun.lean](tests/V1R/TwoSlotRIdealRun.lean): The ideal scheme of variant R at its sizes, over the ideal step circuits
+* [TwoSlotRIdealTen.lean](tests/V1R/TwoSlotRIdealTen.lean): The ideal scheme of variant R with 10 children, over the ideal step circuits
+* [TwoSlotRInstance.lean](tests/V1R/TwoSlotRInstance.lean): The instance of variant R at its sizes, and the certificate of its base step
+* [TwoSlotRNonVacuity.lean](tests/V1R/TwoSlotRNonVacuity.lean): Non-vacuity of deployed variant R's completeness at its sizes
+* [TwoSlotROpenAttacks.lean](tests/V1R/TwoSlotROpenAttacks.lean): The open propositions of the two-slot scheme: degenerate parameters refute them
+* [TwoSlotROpeningChannel.lean](tests/V1R/TwoSlotROpeningChannel.lean): The opening verifier's transcript and Stage 1: small instances and the audit
+* [TwoSlotROpeningFinalProof.lean](tests/V1R/TwoSlotROpeningFinalProof.lean): The bytes of the final proof on the aligned maps
+* [TwoSlotROpeningInstance.lean](tests/V1R/TwoSlotROpeningInstance.lean): The final verifier's parameters at the register's game, with the two transcripts' audit
+* [TwoSlotROpeningPinned.lean](tests/V1R/TwoSlotROpeningPinned.lean): The pinned opening rows: the first nonces of a measured proof, and the audit
+* [TwoSlotROpeningStream.lean](tests/V1R/TwoSlotROpeningStream.lean): The byte format of an opening proof: a toy stream and the audit
+* [TwoSlotROpeningVerifier.lean](tests/V1R/TwoSlotROpeningVerifier.lean): The opening verifier as steps: small instances and the audit
+* [TwoSlotRProverExplicit.lean](tests/V1R/TwoSlotRProverExplicit.lean): Variant R at its sizes: completeness for the honest prover as a function
+* [TwoSlotRRun.lean](tests/V1R/TwoSlotRRun.lean): Deployed variant R at its sizes: completeness, the final verifier's calls and the bridge
+* [TwoSlotRSharedLane.lean](tests/V1R/TwoSlotRSharedLane.lean): Variant R at its sizes: the shared step lanes of the compact direct close
+* [TwoSlotRSizeChain.lean](tests/V1R/TwoSlotRSizeChain.lean): Variant R past the first refresh: what the size chain of DR-051 does not cover
+* [TwoSlotRSlotCompression.lean](tests/V1R/TwoSlotRSlotCompression.lean): Variant R at its sizes: the compression argument in place of the two lattice slot witnesses
+* [TwoSlotRSlotCompressionRun.lean](tests/V1R/TwoSlotRSlotCompressionRun.lean): Variant R at its sizes: the compressed final verifier that runs the slot argument
+* [TwoSlotRSteps.lean](tests/V1R/TwoSlotRSteps.lean): Both deployed step circuits of variant R at its sizes: the fit, soundness and completeness
+* [TwoSlotRTagSeparation.lean](tests/V1R/TwoSlotRTagSeparation.lean): Variant R at v1: the certificates' capacities are separated
+* [TwoSlotRTen.lean](tests/V1R/TwoSlotRTen.lean): Deployed variant R with 10 children: the step circuits, completeness and the bridge
+* [TwoSlotRTransferApplication.lean](tests/V1R/TwoSlotRTransferApplication.lean): The open transfers of variant R give the application's own run
+* [TwoSlotRTransferHonest.lean](tests/V1R/TwoSlotRTransferHonest.lean): Variant R at v1: the classes of the two open propositions on it hold an honest machine
+* [TwoSlotRTransferPremises.lean](tests/V1R/TwoSlotRTransferPremises.lean): Variant R at v1: the deployed instance meets the hypotheses of the open proposition on it
+* [TwoSlotRVerifier.lean](tests/V1R/TwoSlotRVerifier.lean): Deployed variant R at its sizes: the whole final verifier's calls and the final proof's size
+
+`tests/V1RIdeal/`
+
+* [RStepIdealCount.lean](tests/V1RIdeal/RStepIdealCount.lean): The ideal step circuits of variant R at variant R's sizes

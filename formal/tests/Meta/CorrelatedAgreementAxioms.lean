@@ -1,0 +1,41 @@
+import ProtogaLattice.Proofs.Accumulation.Hash.Proximity.V1
+import tests.Meta.AxiomAudit
+
+/-! # Axiom audit for correlated agreement of Reed-Solomon codes within unique decoding -/
+
+#audit_axioms ProtogaLattice.RoK.Code.Proximity.eval_C_eq_map_swap
+#audit_axioms ProtogaLattice.RoK.Code.Proximity.map_evalRingHom_eq_eval_swap
+#audit_axioms ProtogaLattice.RoK.Code.Proximity.natDegree_eval_C_le
+#audit_axioms ProtogaLattice.RoK.Code.Proximity.card_filter_eval_C_eq_zero_le
+#audit_axioms ProtogaLattice.RoK.Code.Proximity.eq_zero_of_eval_C_eq_zero
+#audit_axioms ProtogaLattice.RoK.Code.Proximity.biv_apply
+#audit_axioms ProtogaLattice.RoK.Code.Proximity.coeff_coeff_biv
+#audit_axioms ProtogaLattice.RoK.Code.Proximity.biv_eq_zero
+#audit_axioms ProtogaLattice.RoK.Code.Proximity.degree_biv_lt
+#audit_axioms ProtogaLattice.RoK.Code.Proximity.swap_biv
+#audit_axioms ProtogaLattice.RoK.Code.Proximity.natDegree_biv_mul_lt
+#audit_axioms ProtogaLattice.RoK.Code.Proximity.degree_eval_C_biv_lt
+#audit_axioms ProtogaLattice.RoK.Code.Proximity.degree_eval_C_swap_biv_lt
+#audit_axioms ProtogaLattice.RoK.Code.Proximity.eval_eval_swap
+#audit_axioms ProtogaLattice.RoK.Code.Proximity.isRelPrime_swap
+#audit_axioms ProtogaLattice.RoK.Code.Proximity.swap_ne_zero
+#audit_axioms ProtogaLattice.RoK.Code.Proximity.eq_zero_of_coeff_fin
+#audit_axioms ProtogaLattice.RoK.Code.Proximity.degree_mul_lt_pred
+#audit_axioms ProtogaLattice.RoK.Code.Proximity.relPrime_count
+#audit_axioms ProtogaLattice.RoK.Code.hammingDist_line_le
+#audit_axioms ProtogaLattice.RoK.Code.card_agreementFails_pairGen_le_of_lineAgreement
+#audit_axioms ProtogaLattice.RoK.Code.mutualCorrelatedAgreement_pairGen_of_lineAgreement
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.mul_eq_of_close
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.degree_const_mul_le
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.degree_line_lt
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.exists_locator
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.le_of_column_count
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.eq_zero_of_row_count
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.exists_agree_of_card_gt
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.words_mono
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.lineAgreement_words
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.mutualCorrelatedAgreement_words
+#audit_axioms ProtogaLattice.RoK.Code.ReedSolomon.mutualCorrelatedAgreement_words_extend
+#audit_axioms ProtogaLattice.Params.v1ReedSolomonAgreement
+#audit_axioms ProtogaLattice.Params.v1_mutualCorrelatedAgreement_onCube
+#audit_axioms ProtogaLattice.Params.v1_mutualCorrelatedAgreement_foldGen

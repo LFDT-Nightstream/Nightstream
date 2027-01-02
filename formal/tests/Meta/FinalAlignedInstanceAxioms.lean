@@ -1,0 +1,45 @@
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseArguedCodec
+import ProtogaLattice.Proofs.Compression.Fresh.Direct.SolvedTable
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseArguedRelabel
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRDirectCloseSolvedSized
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.HiddenSolvedTable
+import tests.Meta.AxiomAudit
+
+/-! # Axiom audit for the chain to an instance of the milestone for the final register -/
+
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.publicSplitSumcheck_codable
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.publicPairMainGame_codable
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.publicSolvedSplitGame_codable
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.Blind.finite_sized
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.argued_codable
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.fine_real_codable
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.fine_exists_codec
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.pairMainGame_congr
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.solvedSplitGame_congr
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.pairMainCodes_within
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.pairMainCodes_total
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.splitSumcheckCodes_within
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.splitSumcheckCodes_total
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.solvedSplitCodes_within
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.solvedSplitCodes_total
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.Reads.after
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.gameCodes_within
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.afterCodes_total
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.gameCodes_drawsTotal
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.sizedPos_relabel
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.sizedPos_of_on
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Argued.game_drawsLe
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.argumentCodes_total
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.argumentCodes_within
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.bitCodes_eq
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.bitCodes_within
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.argumentOn_congr
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.Reads.argument
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.Reads.argued
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Solved.Reads.moved
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.rowValue_congr
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.cubeTable_congr
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenTruth_congr
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenRound_congr
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.packed_cut
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.hiddenSolved_reads

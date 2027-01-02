@@ -1405,3 +1405,39 @@ for file in input.json rows.json; do xz -6 -c "$src/$file" > "$dst/$file.xz"; do
 (cd Nightstream && python3 -B vectors/create_history_check.py --emit)
 (cd Nightstream && python3 -B vectors/manifest.py --write)
 ```
+
+## `opening_rows/`: the opening rows of the two-slot direct close (DR-053, section 10)
+
+The planner wrote one schedule file for each aligned map of the direct close, with a final table
+of `2^29` cells. No Rust source of the tree registers them. Each vector holds one file and what
+Akita `d50f700` derives and logs on it. Lean runs no Akita, so these files come from Rust.
+
+| File | Map | Planner's schedule |
+|---|---|---|
+| `one_block.json` | one table of `2^26` with both accumulators | f29_p26 |
+| `two_tables.json` | two tables of `2^25` | f29_p25x2 |
+| `one_accumulator.json` | one table of `2^25` with one accumulator | f29_p25 |
+
+| Field | Content |
+|---|---|
+| `akita`, `row_digest` | the revision, and `akita_params::schedule_row_digest` of the row |
+| `bound`, `fixed`, `payload_cap`, `nonce_cap` | `akita_schedules::expanded_schedule_proof_bound`, the terminal payload's cap, the plan's `nonce_max_bytes`, and the bound less both |
+| `extension_degree`, `order_bits` | the policy's claim extension degree and the plan's nominal capacity |
+| `commitment_headers` | hex of the 215 bytes before the coefficients of the two commitments of the opening of seed 1 |
+| `runs` | the grinding plan of `derive_transcript_grinding_plan_from_public_shape`: for each run its site, kind, loss, bits, nonce bits, multiplicity and the bits of its challenge set |
+| `records` | the context records that the verifier logs while it accepts the opening of seed 1 (feature `logging-transcript` of `akita-transcript`), each as the numbers that `record_fields` names: the kind (1 public, 2 length, 3 atoms, 4 challenge, 5 grinding nonce, 6 grinding check, 7 fold-response nonce), the 7 further words of the site, the atoms, the encoded bytes and the squeezed bytes |
+| `schedule` | the planner's file, verbatim as JSON |
+
+`vectors/opening_rows_emit.py` writes them, from the release test binary of the branch
+`nico/opening-differential` (test `tests::opening_differential::opening_differential`, mode
+`row`) or from its saved dumps, and from the measurement directory of DR-052, section 9.
+`formal/scripts/opening_rows.py` generates the Lean rows
+`formal/ProtogaLattice/Proofs/Compression/Opening/Pinned/{OneBlock,TwoTables,OneAccumulator}.lean`
+from them, and `formal/scripts/check.sh` checks that the Lean rows are the generated ones.
+
+### Inputs and trust
+
+The records are those of one accepted opening. The vectors hold no proof bytes. Lean proves the
+three size sums of its generated rows equal to `fixed`, `payload_cap` and `nonce_cap`
+(`OpeningPinned.pinned_sizes`), and each profile's header equal to `commitment_headers`
+(`OpeningPinned.pinned_headers`). Nothing checks the plan's losses.

@@ -1,0 +1,44 @@
+import ProtogaLattice.Proofs.IVC.Scheme.DirectCloseRegister.AccPlan
+import ProtogaLattice.Proofs.IVC.Scheme.TwoSlotRFinalPlan
+import tests.Meta.AxiomAudit
+
+/-! # Axiom audit for the plans of the games and the honest prover that plays them -/
+
+#audit_axioms ProtogaLattice.Compression.Game.Plan
+#audit_axioms ProtogaLattice.Compression.Game.Plan.done
+#audit_axioms ProtogaLattice.Compression.Game.Plan.send
+#audit_axioms ProtogaLattice.Compression.Game.Plan.holds
+#audit_axioms ProtogaLattice.Compression.Game.Plan.canEnsure
+#audit_axioms ProtogaLattice.Compression.Game.Plan.mono
+#audit_axioms ProtogaLattice.Compression.Game.Plan.bind
+#audit_axioms ProtogaLattice.Compression.Game.Plan.ofBindPure
+#audit_axioms ProtogaLattice.Compression.Game.Plan.andEnds
+#audit_axioms ProtogaLattice.Compression.Game.Quiet
+#audit_axioms ProtogaLattice.Compression.Game.Plan.ofQuiet
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.ofPlan
+#audit_axioms ProtogaLattice.Compression.Game.Restorer.ofPlan_honest
+#audit_axioms ProtogaLattice.Compression.Game.Emb.ofPlan_honest
+#audit_axioms ProtogaLattice.Compression.Game.RoundCodec.derivedSend
+#audit_axioms ProtogaLattice.Compression.Game.RoundCodec.derived_decode_send
+#audit_axioms ProtogaLattice.Compression.Game.codedSumcheckPlan
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.compactMainPlan
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.sharedPlan
+#audit_axioms ProtogaLattice.Exec.IVC.DirectFresh.derived_decode_rounds
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Sends
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Sends.lossless
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.argumentPlan
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.gamePlan
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.coinsPlan
+#audit_axioms ProtogaLattice.Compression.CommitProtocol.ArgueQuiet
+#audit_axioms ProtogaLattice.Compression.CommitProtocol.realPlan
+#audit_axioms ProtogaLattice.Compression.TGame.protocol_argueQuiet
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.fine_argueQuiet
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.fineIdealPlan
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.fineRealPlan
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin.Truncation.fine_argueQuiet
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.truncatedHonest
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.truncatedHonest_honest
+#audit_axioms ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.truncatedHonest_of_prints
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accSends
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accMain
+#audit_axioms ProtogaLattice.Exec.Circuit.TwoSlotStep.accPlan

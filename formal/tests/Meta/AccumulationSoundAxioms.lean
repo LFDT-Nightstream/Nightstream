@@ -1,0 +1,35 @@
+import ProtogaLattice.Proofs.Accumulation.Hash.Sound.Bound
+import tests.Meta.AxiomAudit
+
+/-! # Axiom audit for the knowledge soundness of one step of hash-based accumulation -/
+
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.Level.sum_zero
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.Level.last_cons
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.first_round_step
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstRounds_avoids
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.card_compl_agree
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.hammingDist_le_card_compl
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.eraseRow_restrict
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.correctRows_restrict_eq_some
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.correctRows_restrict_of_eq_some
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.exists_index_zero
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.exists_index_shift
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.StepInput.words_symm
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.basePart_algebraMap
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.basePart_liftMsg
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.coordDec_extendEnc
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.stepExtract_eq_some
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.stepExtract_eq_nearest
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.claims_hold_of_goodAt
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.extracts_of_good
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.cubeCorrector_isErasureCorrector
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.hasDist_onCube_extend
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.reaches_bind
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.reaches_drawPoint
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.reaches_drawPoints
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.reaches_sumcheck
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.reaches_firstRounds
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.stepGame_reaches
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.stepGame_avoids
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.stepError_nonneg
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.step_restore_sound

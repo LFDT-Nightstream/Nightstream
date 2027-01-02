@@ -1,0 +1,27 @@
+import tests.V1R.TwoSlotRDirectCloseSimulator
+import tests.Compression.GameCompileSimulatorRound
+import tests.Meta.AxiomAudit
+
+/-! # Axiom audit for the simulator's bound at variant R's sizes, its numbers and its test -/
+
+#audit_axioms ProtogaLattice.Tests.GameCompileNumbers.collisions_at_two_pow_64
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseNonInteractive.inv_slack_le private_in tests.V1R.TwoSlotRDirectCloseNonInteractive
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseNonInteractive.alone_numbers
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseSimulator.rDirectCloseSimulator_of
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseSimulator.v1RDirectCloseSimulator
+#audit_axioms ProtogaLattice.Tests.TwoSlotRDirectCloseSimulator.v1RDirectCloseSimulatorTen
+#audit_axioms ProtogaLattice.Tests.GameCompileSimulatorRound.calls_round
+#audit_axioms ProtogaLattice.Tests.GameCompileSimulatorRound.adversary_queryBound
+#audit_axioms ProtogaLattice.Tests.GameCompileSimulatorRound.experiment_queryBound
+#audit_axioms ProtogaLattice.Tests.GameCompileSimulatorRound.verdict_round
+#audit_axioms ProtogaLattice.Tests.GameCompileSimulatorRound.card_block
+#audit_axioms ProtogaLattice.Tests.GameCompileSimulatorRound.regular_first
+#audit_axioms ProtogaLattice.Tests.GameCompileSimulatorRound.card_zero_first
+#audit_axioms ProtogaLattice.Tests.GameCompileSimulatorRound.share_zeroDrawn
+#audit_axioms ProtogaLattice.Tests.GameCompileSimulatorRound.sim_counts
+#audit_axioms ProtogaLattice.Tests.GameCompileSimulatorRound.simScore_le
+#audit_axioms ProtogaLattice.Tests.GameCompileSimulatorRound.slack_round
+#audit_axioms ProtogaLattice.Tests.GameCompileSimulatorRound.simScore_nonneg
+#audit_axioms ProtogaLattice.Tests.GameCompileSimulatorRound.collisions_round
+#audit_axioms ProtogaLattice.Tests.GameCompileSimulatorRound.round_direct
+#audit_axioms ProtogaLattice.Tests.GameCompileSimulatorRound.round_sim

@@ -194,7 +194,8 @@ private def claimNamespace (home : Name) : Option Name := do
     (`Security.Open.Cost, `OpenCost),
     (`Security.Open.Security, `OpenSecurity),
     (`Security.Primitives, `PrimitiveSecurity),
-    (`Security.Reductions, `Security)]
+    (`Security.Reductions, `Security),
+    (`TwoAccumulator, `TwoAccumulator)]
   let relative := home.replacePrefix claims .anonymous
   let (_, owner) ← owners.find? fun (folder, _) => folder.isPrefixOf relative
   return claims ++ owner

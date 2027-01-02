@@ -16,15 +16,29 @@ which include their module paths. Moving those constants can change a fingerprin
 
 ## Summary
 
-- 441 targets in 59 test modules.
-- 423 depend on: choice, Quot.sound, propext.
-- 10 depend on: propext.
-- 8 depend on: Quot.sound, propext.
+- 872 targets in 151 test modules.
+- 847 depend on: choice, Quot.sound, propext.
+- 14 depend on: propext.
+- 11 depend on: Quot.sound, propext.
 - 2 take `ProtogaLattice.Compression.Game.CheckpointOpening` as a hypothesis.
-- 3 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
+- 6 take `ProtogaLattice.Compression.Game.Interaction.Restores` as a hypothesis.
+- 36 take `ProtogaLattice.Compression.Game.OpeningKnowledge` as a hypothesis.
+- 8 take `ProtogaLattice.Compression.Game.OracleOpeningKnowledge` as a hypothesis.
+- 4 take `ProtogaLattice.Compression.Game.OracleRestoreKnowledge` as a hypothesis.
+- 95 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin` as a hypothesis.
+- 3 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact` as a hypothesis.
+- 5 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression` as a hypothesis.
+- 2 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression.RegisterComplete` as a hypothesis.
+- 7 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_transfer` as a hypothesis.
+- 1 take `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_recursion_transfer` as a hypothesis.
 - 10 take `ProtogaLattice.Protocols.IVC.Assumption1` as a hypothesis.
 
-Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`.
+Assumption keys: `MSIS` = `ProtogaLattice.Params.MSISHardFor`, `A1` = `ProtogaLattice.Protocols.IVC.Assumption1`, `Akita` = `ProtogaLattice.Compression.Game.OpeningKnowledge`, `Akita` = `ProtogaLattice.Compression.Game.OracleOpeningKnowledge`, `Akita` = `ProtogaLattice.Compression.Game.RestoreKnowledge`, `Akita` = `ProtogaLattice.Compression.Game.OracleRestoreKnowledge`, `Akita checkpoint` = `ProtogaLattice.Compression.Game.CheckpointOpening`, `Akita` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.LiftedOpeningKnowledge`, `legal run` = `ProtogaLattice.Compression.Game.Interaction.Restores`, `additive fold` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`, `register complete` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression.RegisterComplete`, `setup` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompression`, `setup` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCompact`, `setup` = `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+
+`setup` is a structure with proof fields that the statement binds as a hypothesis and
+that no theorem constructs: each of its fields is a hypothesis. `open` and a name is an
+open proposition of `Claims.OpenCompiler`, `Claims.OpenCost` or `Claims.OpenSecurity`
+that the statement takes as a hypothesis.
 
 ## Open public claims
 
@@ -39,6 +53,8 @@ Statement fingerprints and axioms for the open proposition definitions.
 - `ProtogaLattice.Claims.OpenCost.fold_prover` (`23f578d29c903a08`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenCost.key_preparation` (`ea2a6f47b1c3b6a3`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenCost.succinct_fold` (`79bd4b4978a85066`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenCost.two_slot_certificate_extractor` (`393973a62669e089`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenCost.two_slot_ideal_extractor` (`59998356939834b4`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.adaptive_evidence_reduction` (`d73c452589b7728e`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.adaptive_fold` (`431213fce093ab68`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.adaptive_ivc` (`bd127a94064e15d5`, axioms propext, choice, Quot.sound)
@@ -51,17 +67,35 @@ Statement fingerprints and axioms for the open proposition definitions.
 - `ProtogaLattice.Claims.OpenSecurity.seeded_admitted_compressed_opening_transfer` (`384fdbacf794a366`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.seeded_compressed_opening_transfer` (`862a49e5dfd7405a`, axioms propext, choice, Quot.sound)
 - `ProtogaLattice.Claims.OpenSecurity.state_hash_advantage` (`8f305fe02d8ee15c`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.two_slot_additive_fold_knowledge` (`07fe271783d8c2d6`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.two_slot_direct_close_compressed_transfer` (`8deaad7ff0f8389f`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.two_slot_direct_close_transfer` (`d3ea051a5f7105e8`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.two_slot_fold_tree_coverage` (`1f3e6b21a75e1489`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.two_slot_ideal_sponge_collision` (`20c1e040b02215de`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.two_slot_recursion_transfer` (`786ce9ef5213b3ee`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.two_slot_schedule_enforced` (`68d42b20975745f9`, axioms none)
+- `ProtogaLattice.Claims.OpenSecurity.two_slot_sponge_collision` (`769d434d8830cec2`, axioms propext, choice, Quot.sound)
+- `ProtogaLattice.Claims.OpenSecurity.two_slot_trace_coverage` (`3da10c978ed71c7c`, axioms propext, choice, Quot.sound)
 
 ## Prop definitions without a qualifying test theorem
 
 These targets have no test theorem closing them without additional premises.
 
+- `GameCompileComposed.ZeroWithin` (tests.Compression.GameCompileComposed)
+- `GameCompileJoint.ZeroAmong` (tests.Compression.GameCompileJoint)
+- `GameCompileSimulator.ZeroDrawn` (tests.Compression.GameCompileSimulator)
+- `GameCompileSimulatorRound.ZeroDrawn` (tests.Compression.GameCompileSimulatorRound)
 - `ExecJointLive.Base.Passing` (tests.Exec.ExecJointLive)
 - `ExecJointLive.Base.accepts` (tests.Exec.ExecJointLive)
 - `ExecJointLive.acceptedFalseClaim` (tests.Exec.ExecJointLive)
 - `AuditNegative.openAxiomClaim` (tests.Meta.AuditNegative)
 - `AuditNegative.openClaim` (tests.Meta.AuditNegative)
+- `TwoSlotIdealNonVacuity.toyRel` (tests.Meta.TwoSlotIdealNonVacuity)
 - `Counterexamples.LiteralBootPerDigit` (tests.Paper.Counterexamples)
+- `AccumulationJoin.V1StepSystemDegree` (tests.V1.AccumulationJoin)
+- `AccumulationRelation.V1StepSystem` (tests.V1.AccumulationRelation)
+- `AccumulationRelation.V1StepSystemReads` (tests.V1.AccumulationRelation)
+- `AccumulationRounds.V1FirstRoundDegree` (tests.V1.AccumulationRounds)
 - `Chain.RangeTightFor` (tests.V1.Chain)
 - `Chain.RelStepSoundFor` (tests.V1.Chain)
 - `Corollary1.RPComplete` (tests.V1.Corollary1)
@@ -83,11 +117,155 @@ These targets have no test theorem closing them without additional premises.
 - `Schedule.ScheduleCompleteAt` (tests.V1.Schedule)
 - `Schedule.ScheduleRun` (tests.V1.Schedule)
 - `StepNonVacuity.sendAccepts` (tests.V1.StepNonVacuity)
+- `TwoSlotCertificateComplete.V1CertifiedComplete` (tests.V1.TwoSlotCertificateComplete)
+- `TwoSlotClasses.V1TwoSlotStepsKnowledgeClasses` (tests.V1.TwoSlotClasses)
+- `TwoSlotClosed.V1StepFits` (tests.V1.TwoSlotClosed)
+- `TwoSlotClosed.V1TwoSlotRefreshStepSize` (tests.V1.TwoSlotClosed)
+- `TwoSlotClosed.V1TwoSlotStepsComplete` (tests.V1.TwoSlotClosed)
+- `TwoSlotClosed.V1TwoSlotStepsIVCComplete` (tests.V1.TwoSlotClosed)
+- `TwoSlotClosed.V1TwoSlotStepsKnowledge` (tests.V1.TwoSlotClosed)
+- `TwoSlotClosed.V1TwoSlotStepsKnowledgeAt` (tests.V1.TwoSlotClosed)
+- `TwoSlotClosed.V1TwoSlotStepsLongRun` (tests.V1.TwoSlotClosed)
+- `TwoSlotClosed.V1TwoSlotStepsShape` (tests.V1.TwoSlotClosed)
+- `TwoSlotClosed.V1TwoSlotStepsSound` (tests.V1.TwoSlotClosed)
+- `TwoSlotIVC.V1TwoSlotComplete` (tests.V1.TwoSlotIVC)
+- `TwoSlotIVC.V1TwoSlotKnowledge` (tests.V1.TwoSlotIVC)
+- `TwoSlotIVC.V1TwoSlotKnowledgeAt` (tests.V1.TwoSlotIVC)
+- `TwoSlotIVC.V1TwoSlotLongRun` (tests.V1.TwoSlotIVC)
+- `TwoSlotLongRun.V1TwoSlotStepsAdditiveAssumption1` (tests.V1.TwoSlotLongRun)
+- `TwoSlotLongRun.V1TwoSlotStepsAdditiveClasses` (tests.V1.TwoSlotLongRun)
+- `TwoSlotLongRun.V1TwoSlotStepsAdditiveKernel` (tests.V1.TwoSlotLongRun)
+- `TwoSlotLongRun.V1TwoSlotStepsAdditiveLongRun` (tests.V1.TwoSlotLongRun)
+- `AccumulationCompiledR.RTerms` (tests.V1R.AccumulationCompiledR)
+- `CertTagsR.AtDeployed` (tests.V1R.CertTagsR)
+- `TwoSlotRAlignedTableGameTransfer.V1RAlignedTableGameTransfer` (tests.V1R.TwoSlotRAlignedTableGameTransfer)
+- `TwoSlotRBlockFit.ShapeFits` (tests.V1R.TwoSlotRBlockFit)
+- `TwoSlotRCommitLower.V1RCommitLowerAllAt` (tests.V1R.TwoSlotRCommitLower)
+- `TwoSlotRCommitLower.V1RCommitLowerAt` (tests.V1R.TwoSlotRCommitLower)
+- `TwoSlotRCommitLower.V1RCommitTightAt` (tests.V1R.TwoSlotRCommitLower)
+- `TwoSlotRCubeCount.AccCubesFit` (tests.V1R.TwoSlotRCubeCount)
+- `TwoSlotRCubeCount.CubesFit` (tests.V1R.TwoSlotRCubeCount)
+- `TwoSlotRDirectCloseAccCubed.RDirectCloseAccCubed` (tests.V1R.TwoSlotRDirectCloseAccCubed)
+- `TwoSlotRDirectCloseAccEvery.HonestProverCertified` (tests.V1R.TwoSlotRDirectCloseAccEvery)
+- `TwoSlotRDirectCloseAccEvery.RDirectCloseAccEveryFor` (tests.V1R.TwoSlotRDirectCloseAccEvery)
+- `TwoSlotRDirectCloseAccHonest.AccAcceptsRun` (tests.V1R.TwoSlotRDirectCloseAccHonest)
+- `TwoSlotRDirectCloseAccHonest.RAccAccepted` (tests.V1R.TwoSlotRDirectCloseAccHonest)
+- `TwoSlotRDirectCloseAccHonest.RDirectCloseAccSetupComplete` (tests.V1R.TwoSlotRDirectCloseAccHonest)
+- `TwoSlotRDirectCloseAccLogged.RDirectCloseAccLoggedHonest` (tests.V1R.TwoSlotRDirectCloseAccLogged)
+- `TwoSlotRDirectCloseAccLogged.RDirectCloseAccLoggedHonestWithin` (tests.V1R.TwoSlotRDirectCloseAccLogged)
+- `TwoSlotRDirectCloseAccSetup.RDirectCloseAccAnchored` (tests.V1R.TwoSlotRDirectCloseAccSetup)
+- `TwoSlotRDirectCloseAccSetup.RDirectCloseAccSetup` (tests.V1R.TwoSlotRDirectCloseAccSetup)
+- `TwoSlotRDirectCloseAccSetup.RDirectCloseAnchoredExtractionFor` (tests.V1R.TwoSlotRDirectCloseAccSetup)
+- `TwoSlotRDirectCloseAlignedFreeAnchors.RAlignedFreeAnchorsFor` (tests.V1R.TwoSlotRDirectCloseAlignedFreeAnchors)
+- `TwoSlotRDirectCloseAlignedFreeEvery.AlignedFreeHonestProverCertified` (tests.V1R.TwoSlotRDirectCloseAlignedFreeEvery)
+- `TwoSlotRDirectCloseAlignedFreeEvery.RAlignedFreeEveryFor` (tests.V1R.TwoSlotRDirectCloseAlignedFreeEvery)
+- `TwoSlotRDirectCloseAlignedFreeHonest.AlignedFreeAcceptsRun` (tests.V1R.TwoSlotRDirectCloseAlignedFreeHonest)
+- `TwoSlotRDirectCloseAlignedFreeIdeal.AlignedFreeIdealLaneHonestCertified` (tests.V1R.TwoSlotRDirectCloseAlignedFreeIdeal)
+- `TwoSlotRDirectCloseAlignedFreeIdeal.RAlignedFreeIdealLaneKnowledgeFor` (tests.V1R.TwoSlotRDirectCloseAlignedFreeIdeal)
+- `TwoSlotRDirectCloseAlignedFreeWitness.RAlignedFreeIdealLaneExtractsFor` (tests.V1R.TwoSlotRDirectCloseAlignedFreeWitness)
+- `TwoSlotRDirectCloseAlignedFreeWitness.RAlignedFreeIdealLaneWitnessFor` (tests.V1R.TwoSlotRDirectCloseAlignedFreeWitness)
+- `TwoSlotRDirectCloseAlignedGroups.Hosts` (tests.V1R.TwoSlotRDirectCloseAlignedGroups)
+- `TwoSlotRDirectCloseAlignedGroupsHonest.AlignedWitnessAt` (tests.V1R.TwoSlotRDirectCloseAlignedGroupsHonest)
+- `TwoSlotRDirectCloseAlignedHonest.AlignedAcceptsRun` (tests.V1R.TwoSlotRDirectCloseAlignedHonest)
+- `TwoSlotRDirectCloseAlignedHonest.AlignedRoom` (tests.V1R.TwoSlotRDirectCloseAlignedHonest)
+- `TwoSlotRDirectCloseAlignedHonest.V1RAlignedHonestAt` (tests.V1R.TwoSlotRDirectCloseAlignedHonest)
+- `TwoSlotRDirectCloseAlignedHonest.V1RAlignedHonestTenAt` (tests.V1R.TwoSlotRDirectCloseAlignedHonest)
+- `TwoSlotRDirectCloseAlignedHonest.V1RAlignedNonVacuousAt` (tests.V1R.TwoSlotRDirectCloseAlignedHonest)
+- `TwoSlotRDirectCloseAlignedHonest.V1RAlignedNonVacuousTenAt` (tests.V1R.TwoSlotRDirectCloseAlignedHonest)
+- `TwoSlotRDirectCloseAlignedSolved.RAlignedSolvedAt` (tests.V1R.TwoSlotRDirectCloseAlignedSolved)
+- `TwoSlotRDirectCloseAlignedSolvedEvery.AlignedHonestProverCertified` (tests.V1R.TwoSlotRDirectCloseAlignedSolvedEvery)
+- `TwoSlotRDirectCloseAlignedSolvedEvery.RAlignedSolvedEveryAt` (tests.V1R.TwoSlotRDirectCloseAlignedSolvedEvery)
+- `TwoSlotRDirectCloseAlignedSolvedEvery.RAlignedSolvedEveryFor` (tests.V1R.TwoSlotRDirectCloseAlignedSolvedEvery)
+- `TwoSlotRDirectCloseAlignedSolvedEvery.V1RAlignedSolvedEveryHonestAt` (tests.V1R.TwoSlotRDirectCloseAlignedSolvedEvery)
+- `TwoSlotRDirectCloseAlignedSolvedEvery.V1RAlignedSolvedEveryHonestTenAt` (tests.V1R.TwoSlotRDirectCloseAlignedSolvedEvery)
+- `TwoSlotRDirectCloseAlignedSolvedHonest.AlignedSolvedAcceptsRun` (tests.V1R.TwoSlotRDirectCloseAlignedSolvedHonest)
+- `TwoSlotRDirectCloseAlignedSolvedHonest.V1RAlignedSolvedHonestAt` (tests.V1R.TwoSlotRDirectCloseAlignedSolvedHonest)
+- `TwoSlotRDirectCloseAlignedSolvedHonest.V1RAlignedSolvedHonestTenAt` (tests.V1R.TwoSlotRDirectCloseAlignedSolvedHonest)
+- `TwoSlotRDirectCloseAlignedSolvedHonest.V1RAlignedSolvedNonVacuousAt` (tests.V1R.TwoSlotRDirectCloseAlignedSolvedHonest)
+- `TwoSlotRDirectCloseAlignedSolvedHonest.V1RAlignedSolvedNonVacuousTenAt` (tests.V1R.TwoSlotRDirectCloseAlignedSolvedHonest)
+- `TwoSlotRDirectCloseAlignedSolvedIdeal.AlignedIdealLaneHonestCertified` (tests.V1R.TwoSlotRDirectCloseAlignedSolvedIdeal)
+- `TwoSlotRDirectCloseAlignedSolvedIdeal.RAlignedSolvedIdealLaneAt` (tests.V1R.TwoSlotRDirectCloseAlignedSolvedIdeal)
+- `TwoSlotRDirectCloseAlignedSolvedIdeal.RAlignedSolvedIdealLaneKnowledgeFor` (tests.V1R.TwoSlotRDirectCloseAlignedSolvedIdeal)
+- `TwoSlotRDirectCloseAlignedSolvedIdeal.V1RAlignedSolvedIdealLaneHonestAt` (tests.V1R.TwoSlotRDirectCloseAlignedSolvedIdeal)
+- `TwoSlotRDirectCloseAlignedSolvedIdeal.V1RAlignedSolvedIdealLaneHonestTenAt` (tests.V1R.TwoSlotRDirectCloseAlignedSolvedIdeal)
+- `TwoSlotRDirectCloseAlignedSolvedLogged.RAlignedSolvedLoggedHonest` (tests.V1R.TwoSlotRDirectCloseAlignedSolvedLogged)
+- `TwoSlotRDirectCloseAlignedSolvedLogged.V1RAlignedSolvedLoggedHonestAt` (tests.V1R.TwoSlotRDirectCloseAlignedSolvedLogged)
+- `TwoSlotRDirectCloseAlignedSolvedLogged.V1RAlignedSolvedLoggedHonestTenAt` (tests.V1R.TwoSlotRDirectCloseAlignedSolvedLogged)
+- `TwoSlotRDirectCloseAlignedSolvedWitness.RAlignedSolvedIdealLaneExtractsFor` (tests.V1R.TwoSlotRDirectCloseAlignedSolvedWitness)
+- `TwoSlotRDirectCloseAlignedSolvedWitness.RAlignedSolvedIdealLaneWitnessFor` (tests.V1R.TwoSlotRDirectCloseAlignedSolvedWitness)
+- `TwoSlotRDirectCloseAlignedSolvedWitness.V1RAlignedSolvedIdealLaneWitnessAt` (tests.V1R.TwoSlotRDirectCloseAlignedSolvedWitness)
+- `TwoSlotRDirectCloseAlignedSolvedWitness.V1RAlignedSolvedIdealLaneWitnessTenAt` (tests.V1R.TwoSlotRDirectCloseAlignedSolvedWitness)
+- `TwoSlotRDirectCloseCoin.RDirectCloseCoin` (tests.V1R.TwoSlotRDirectCloseCoin)
+- `TwoSlotRDirectCloseCoin.RDirectCloseCoinComposedFor` (tests.V1R.TwoSlotRDirectCloseCoin)
+- `TwoSlotRDirectCloseCoin.RDirectCloseCoinComposedOn` (tests.V1R.TwoSlotRDirectCloseCoin)
+- `TwoSlotRDirectCloseCompact.RDirectCloseCompact` (tests.V1R.TwoSlotRDirectCloseCompact)
+- `TwoSlotRDirectCloseComposed.RDirectCloseComposedFor` (tests.V1R.TwoSlotRDirectCloseComposed)
+- `TwoSlotRDirectCloseCompressedTransfer.V1RDirectCloseCompressedTransfer` (tests.V1R.TwoSlotRDirectCloseCompressedTransfer)
+- `TwoSlotRDirectCloseCompression.RDirectCloseCompression` (tests.V1R.TwoSlotRDirectCloseCompression)
+- `TwoSlotRDirectCloseCubed.RDirectCloseCubed` (tests.V1R.TwoSlotRDirectCloseCubed)
+- `TwoSlotRDirectCloseCubedHonest.CubedAcceptsRun` (tests.V1R.TwoSlotRDirectCloseCubedHonest)
+- `TwoSlotRDirectCloseCubedHonest.RDirectCloseCubedComplete` (tests.V1R.TwoSlotRDirectCloseCubedHonest)
+- `TwoSlotRDirectCloseGameComplete.RDirectCloseGameComplete` (tests.V1R.TwoSlotRDirectCloseGameComplete)
+- `TwoSlotRDirectCloseHidden.RDirectCloseHidden` (tests.V1R.TwoSlotRDirectCloseHidden)
+- `TwoSlotRDirectCloseHiddenHonest.HiddenAcceptsRun` (tests.V1R.TwoSlotRDirectCloseHiddenHonest)
+- `TwoSlotRDirectCloseHiddenHonest.HiddenRoom` (tests.V1R.TwoSlotRDirectCloseHiddenHonest)
+- `TwoSlotRDirectCloseHiddenShared.RDirectCloseHiddenShared` (tests.V1R.TwoSlotRDirectCloseHiddenShared)
+- `TwoSlotRDirectCloseHiddenSolved.RDirectCloseHiddenSolved` (tests.V1R.TwoSlotRDirectCloseHiddenSolved)
+- `TwoSlotRDirectCloseHiddenSplit.RDirectCloseHiddenSplit` (tests.V1R.TwoSlotRDirectCloseHiddenSplit)
+- `TwoSlotRDirectCloseHonest.RDirectCloseSetupComplete` (tests.V1R.TwoSlotRDirectCloseHonest)
+- `TwoSlotRDirectCloseHonest.RegisterAcceptsRun` (tests.V1R.TwoSlotRDirectCloseHonest)
+- `TwoSlotRDirectCloseIdealLane.IdealLaneHonestCertified` (tests.V1R.TwoSlotRDirectCloseIdealLane)
+- `TwoSlotRDirectCloseIdealLane.RDirectCloseIdealLaneFor` (tests.V1R.TwoSlotRDirectCloseIdealLane)
+- `TwoSlotRDirectCloseIdealLane.RDirectCloseIdealLaneKnowledgeFor` (tests.V1R.TwoSlotRDirectCloseIdealLane)
+- `TwoSlotRDirectCloseIdealLaneJoint.RDirectCloseIdealLaneExtractsFor` (tests.V1R.TwoSlotRDirectCloseIdealLaneJoint)
+- `TwoSlotRDirectCloseIdealLaneJoint.RDirectCloseIdealLaneJointFor` (tests.V1R.TwoSlotRDirectCloseIdealLaneJoint)
+- `TwoSlotRDirectCloseIdealLaneWitness.RDirectCloseIdealLaneWitnessFor` (tests.V1R.TwoSlotRDirectCloseIdealLaneWitness)
+- `TwoSlotRDirectCloseIdealLaneWitness.RunClaimed` (tests.V1R.TwoSlotRDirectCloseIdealLaneWitness)
+- `TwoSlotRDirectCloseNonInteractive.HonestRunAccepted` (tests.V1R.TwoSlotRDirectCloseNonInteractive)
+- `TwoSlotRDirectCloseNonInteractive.RDirectCloseNonInteractiveAcc` (tests.V1R.TwoSlotRDirectCloseNonInteractive)
+- `TwoSlotRDirectCloseNonInteractive.RDirectCloseNonInteractiveFor` (tests.V1R.TwoSlotRDirectCloseNonInteractive)
+- `TwoSlotRDirectCloseNonInteractive.RNonInteractiveAccComplete` (tests.V1R.TwoSlotRDirectCloseNonInteractive)
+- `TwoSlotRDirectCloseNonInteractive.RNonInteractiveComplete` (tests.V1R.TwoSlotRDirectCloseNonInteractive)
+- `TwoSlotRDirectCloseSetup.RDirectCloseClearComposedOn` (tests.V1R.TwoSlotRDirectCloseSetup)
+- `TwoSlotRDirectCloseSetup.RDirectCloseSetup` (tests.V1R.TwoSlotRDirectCloseSetup)
+- `TwoSlotRDirectCloseSimulator.RDirectCloseSimulatorFor` (tests.V1R.TwoSlotRDirectCloseSimulator)
+- `TwoSlotRDirectCloseTransfer.V1RDirectCloseDeployedHonest` (tests.V1R.TwoSlotRDirectCloseTransfer)
+- `TwoSlotRDirectCloseTransfer.V1RDirectCloseDeployedKnowledgeSoundStatement` (tests.V1R.TwoSlotRDirectCloseTransfer)
+- `TwoSlotRDirectCloseTransferTen.V1RDirectCloseDeployedHonestTen` (tests.V1R.TwoSlotRDirectCloseTransferTen)
+- `TwoSlotRDirectCloseTransferTen.V1RDirectCloseDeployedKnowledgeSoundStatementTen` (tests.V1R.TwoSlotRDirectCloseTransferTen)
+- `TwoSlotRDirectCloseVerifier.RDirectCloseVerifier` (tests.V1R.TwoSlotRDirectCloseVerifier)
+- `TwoSlotRFinalAlignedMilestone.V1AlignedFinalMilestone` (tests.V1R.TwoSlotRFinalAlignedMilestone)
+- `TwoSlotRFinalAlignedSolved.V1AlignedGood` (tests.V1R.TwoSlotRFinalAlignedSolved)
+- `TwoSlotRFinalComposition.v1Sized` (tests.V1R.TwoSlotRFinalComposition)
+- `TwoSlotRFinalFreeMilestone.V1FreeFinalMilestone` (tests.V1R.TwoSlotRFinalFreeMilestone)
+- `TwoSlotRFinalFreeSeparated.V1FreeSeparatedMilestone` (tests.V1R.TwoSlotRFinalFreeSeparated)
+- `TwoSlotRFinalFreeSolved.V1FreeGood` (tests.V1R.TwoSlotRFinalFreeSolved)
+- `TwoSlotRFinalHonest.V1FinalMilestone` (tests.V1R.TwoSlotRFinalHonest)
+- `TwoSlotRFinalHonest.V1Good` (tests.V1R.TwoSlotRFinalHonest)
+- `TwoSlotRFreeTableGameTransfer.V1RFreeTableGameTransfer` (tests.V1R.TwoSlotRFreeTableGameTransfer)
+- `TwoSlotRSizeChain.treeCell` (tests.V1R.TwoSlotRSizeChain)
+- `TwoSlotRSlotCompression.RSlotCompression` (tests.V1R.TwoSlotRSlotCompression)
+- `TwoSlotRSlotCompressionRun.RSlotCompressionRun` (tests.V1R.TwoSlotRSlotCompressionRun)
+- `TwoSlotRSteps.RStepFits` (tests.V1R.TwoSlotRSteps)
+- `TwoSlotRTransferApplication.ApplicationRunCode` (tests.V1R.TwoSlotRTransferApplication)
+- `TwoSlotRTransferApplication.SpongeCollisionCode` (tests.V1R.TwoSlotRTransferApplication)
+- `TwoSlotRTransferApplication.V1RDeployedApplicationSound` (tests.V1R.TwoSlotRTransferApplication)
+- `TwoSlotRTransferApplication.V1RDirectCloseDeployedApplicationSound` (tests.V1R.TwoSlotRTransferApplication)
+- `TwoSlotRTransferApplication.V1RDirectCloseDeployedApplicationSoundTen` (tests.V1R.TwoSlotRTransferApplication)
+- `TwoSlotRTransferPremises.V1RDeployedHonest` (tests.V1R.TwoSlotRTransferPremises)
+- `TwoSlotRTransferPremises.V1RDeployedKnowledgeSound` (tests.V1R.TwoSlotRTransferPremises)
+- `TwoSlotRVerifier.RKeyedVerifierCalls` (tests.V1R.TwoSlotRVerifier)
+- `TwoSlotRVerifier.RKeyedVerifierTerms` (tests.V1R.TwoSlotRVerifier)
+- `TwoSlotRVerifier.RProofSize` (tests.V1R.TwoSlotRVerifier)
+- `TwoSlotRVerifier.RVerifierCalls` (tests.V1R.TwoSlotRVerifier)
 
 ## Test theorems with premise binders
 
 These theorems state the indicated proposition under the listed binders or record fields.
 
+- `AccumulationJoin.v1StepSystemDegree` states `AccumulationJoin.V1StepSystemDegree` given `hK (LT.lt)`.
+- `AccumulationRelation.v1StepSystem` states `AccumulationRelation.V1StepSystem` given `hK (LT.lt)`.
+- `AccumulationRounds.v1FirstRoundDegree` states `AccumulationRounds.V1FirstRoundDegree` given `hK (LT.lt)`.
 - `Repaired.rangeTightFor_of_rpSoundFor` states `Chain.RangeTightFor` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), h (ProtogaLattice.Tests.Repaired.RPSoundFor)`.
 - `Nega64.ncRPNega_complete` states `Corollary1.RPComplete` given `inst (Fact), inst (NeZero), hmon (Polynomial.Monic), hM (LE.le), hb (LE.le)`.
 - `StepNonVacuity.sendRP_complete` states `Corollary1.RPComplete` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le)`.
@@ -100,7 +278,355 @@ These theorems state the indicated proposition under the listed binders or recor
 - `Repaired.rpCompleteFor_of` states `Repaired.RPCompleteFor` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), h (ProtogaLattice.RoK.RangeVerifier.CompleteFor)`.
 - `Repaired.rpSoundFor_of` states `Repaired.RPSoundFor` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), h (ProtogaLattice.RoK.RangeVerifier.SoundFor)`.
 - `Schedule.scheduleRun_of` states `Schedule.ScheduleRun` given `N.norm_zero (Eq), N.norm_neg (Eq), N.norm_add_le (LE.le), N.norm_mul_le (LE.le), N.opNorm_one_le (LE.le), N.opNorm_add_le (LE.le), N.opNorm_neg (Eq), N.opNorm_mul_le (LE.le), Ch.opNorm_le (LE.le), Ch.isUnit_sub (IsUnit), hT1 (LE.le), hT (LE.le), hdeg (LE.le), hf0 (Eq), hbudget (LE.le), hdig (ProtogaLattice.Protocols.Scheme.DigitsCorrect)`.
+- `TwoSlotClosed.v1TwoSlotStepsShape` states `TwoSlotClosed.V1TwoSlotStepsShape` given `hK (LT.lt)`.
+- `TwoSlotIdealNonVacuity.toyLast` states `TwoSlotIdealNonVacuity.toyRel` given `h (Eq)`.
+- `TwoSlotRCommitLower.v1RCommitLowerAllAt` states `TwoSlotRCommitLower.V1RCommitLowerAllAt` given `hf (Not), ha (Not)`.
+- `TwoSlotRCommitLower.v1RCommitLowerAt` states `TwoSlotRCommitLower.V1RCommitLowerAt` given `hf (Not), ha (Not)`.
+- `TwoSlotRCommitLower.v1RCommitTightAt` states `TwoSlotRCommitLower.V1RCommitTightAt` given `hf (Not), ha (Not)`.
+- `TwoSlotRCubeCount.rAccCubes_both` states `TwoSlotRCubeCount.AccCubesFit` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), block (LE.le)`.
+- `TwoSlotRCubeCount.rAccCubes_both_ten` states `TwoSlotRCubeCount.AccCubesFit` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), block (LE.le)`.
+- `TwoSlotRCubeCount.rAccCubes_one` states `TwoSlotRCubeCount.AccCubesFit` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), block (LE.le)`.
+- `TwoSlotRCubeCount.rAccCubes_one_ten` states `TwoSlotRCubeCount.AccCubesFit` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), block (LE.le)`.
+- `TwoSlotRCubeCount.rCubes_beforeRefresh` states `TwoSlotRCubeCount.CubesFit` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), block (LE.le)`.
+- `TwoSlotRCubeCount.rCubes_bothKinds` states `TwoSlotRCubeCount.CubesFit` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), block (LE.le)`.
+- `TwoSlotRCubeCount.rCubes_bothKinds_ten` states `TwoSlotRCubeCount.CubesFit` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), block (LE.le)`.
+- `TwoSlotRCubeCount.rCubes_oneStep` states `TwoSlotRCubeCount.CubesFit` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), block (LE.le)`.
+- `TwoSlotRCubeCount.rCubes_oneStepWide` states `TwoSlotRCubeCount.CubesFit` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), block (LE.le)`.
+- `TwoSlotRCubeCount.rCubes_sevenStep` states `TwoSlotRCubeCount.CubesFit` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), block (LE.le)`.
+- `TwoSlotRCubeCount.rCubes_sevenStepWide` states `TwoSlotRCubeCount.CubesFit` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), block (LE.le)`.
+- `TwoSlotRDirectCloseAccCubed.rDirectCloseAccCubed_of` states `TwoSlotRDirectCloseAccCubed.RDirectCloseAccCubed` given `hK (LT.lt)`.
+- `TwoSlotRDirectCloseAccEvery.rAccSetup_honest_ideal` states `TwoSlotRDirectCloseAccEvery.HonestProverCertified` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), short (LT.lt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), hosted (LE.le), early (LE.le), hbound (LE.le)`.
+- `TwoSlotRDirectCloseAccEvery.rDirectCloseAccEvery_of` states `TwoSlotRDirectCloseAccEvery.RDirectCloseAccEveryFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape)`.
+- `TwoSlotRDirectCloseAccHonest.rAccSetup_honest` states `TwoSlotRDirectCloseAccHonest.AccAcceptsRun` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), short (LT.lt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), hosted (LE.le), early (LE.le)`.
+- `TwoSlotRDirectCloseAccHonest.rDirectCloseAccSetupComplete_of` states `TwoSlotRDirectCloseAccHonest.RDirectCloseAccSetupComplete` given `hK (LT.lt)`.
+- `TwoSlotRDirectCloseAccLogged.rDirectCloseAccLoggedHonest_of` states `TwoSlotRDirectCloseAccLogged.RDirectCloseAccLoggedHonest` given `hK (LT.lt)`.
+- `TwoSlotRDirectCloseAccLogged.rDirectCloseAccLoggedHonestWithin_of` states `TwoSlotRDirectCloseAccLogged.RDirectCloseAccLoggedHonestWithin` given `hK (LT.lt)`.
+- `TwoSlotRDirectCloseAccSetup.rDirectCloseAccAnchored_of` states `TwoSlotRDirectCloseAccSetup.RDirectCloseAccAnchored` given `hK (LT.lt)`.
+- `TwoSlotRDirectCloseAccSetup.rDirectCloseAccSetup_of` states `TwoSlotRDirectCloseAccSetup.RDirectCloseAccSetup` given `hK (LT.lt)`.
+- `TwoSlotRDirectCloseAccSetup.rDirectCloseAnchoredExtraction_of` states `TwoSlotRDirectCloseAccSetup.RDirectCloseAnchoredExtractionFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged)`.
+- `TwoSlotRDirectCloseAlignedFreeAnchors.rAlignedFreeAnchors_of` states `TwoSlotRDirectCloseAlignedFreeAnchors.RAlignedFreeAnchorsFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), Φ.reads (Eq)`.
+- `TwoSlotRDirectCloseAlignedFreeAnchors.rAlignedFreeAnchors_on_map` states `TwoSlotRDirectCloseAlignedFreeAnchors.RAlignedFreeAnchorsFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), host (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedGroups.Hosts)`.
+- `TwoSlotRDirectCloseAlignedFreeEvery.rAlignedFreeSolved_honest_ideal` states `TwoSlotRDirectCloseAlignedFreeEvery.AlignedFreeHonestProverCertified` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), short (LT.lt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), host (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedGroups.Hosts), hosted (LE.le), early (LE.le), room (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedHonest.AlignedRoom), hbound (LE.le)`.
+- `TwoSlotRDirectCloseAlignedFreeEvery.rAlignedFreeEvery_of` states `TwoSlotRDirectCloseAlignedFreeEvery.RAlignedFreeEveryFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), host (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedGroups.Hosts)`.
+- `TwoSlotRDirectCloseAlignedFreeHonest.rAlignedFree_honest` states `TwoSlotRDirectCloseAlignedFreeHonest.AlignedFreeAcceptsRun` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), short (LT.lt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), host (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedGroups.Hosts), hosted (LE.le), early (LE.le), room (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedHonest.AlignedRoom)`.
+- `TwoSlotRDirectCloseAlignedFreeIdeal.rAlignedFreeSolvedIdeal_honest_ideal` states `TwoSlotRDirectCloseAlignedFreeIdeal.AlignedFreeIdealLaneHonestCertified` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), short (LT.lt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), host (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedGroups.Hosts), hosted (LE.le), early (LE.le), room (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedHonest.AlignedRoom), hbound (LE.le)`.
+- `TwoSlotRDirectCloseAlignedFreeIdeal.rAlignedFreeIdealLaneKnowledge_of` states `TwoSlotRDirectCloseAlignedFreeIdeal.RAlignedFreeIdealLaneKnowledgeFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), host (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedGroups.Hosts)`.
+- `TwoSlotRDirectCloseAlignedFreeWitness.rAlignedFreeIdealLaneExtracts_of` states `TwoSlotRDirectCloseAlignedFreeWitness.RAlignedFreeIdealLaneExtractsFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), host (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedGroups.Hosts), knowledge (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedFreeIdeal.RAlignedFreeIdealLaneKnowledgeFor)`.
+- `TwoSlotRDirectCloseAlignedFreeWitness.rAlignedFreeIdealLaneWitness_of` states `TwoSlotRDirectCloseAlignedFreeWitness.RAlignedFreeIdealLaneWitnessFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), L.read_priv (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), host (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedGroups.Hosts), knowledge (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedFreeIdeal.RAlignedFreeIdealLaneKnowledgeFor), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), short (LE.le), hosted (LE.le), early (LE.le), room (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedHonest.AlignedRoom), hbound (LE.le), hb (LE.le)`.
+- `TwoSlotRDirectCloseAlignedGroupsHonest.alignedWitnessAt_of` states `TwoSlotRDirectCloseAlignedGroupsHonest.AlignedWitnessAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), runs (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedSolvedHonest.V1RAlignedSolvedNonVacuousAt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), host, hosted (LE.le), early (LE.le)`.
+- `TwoSlotRDirectCloseAlignedHonest.rAligned_honest` states `TwoSlotRDirectCloseAlignedHonest.AlignedAcceptsRun` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), short (LT.lt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), hosted (LE.le), early (LE.le), room (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedHonest.AlignedRoom)`.
+- `TwoSlotRDirectCloseAlignedSolvedEvery.rAlignedRoom_ideal` states `TwoSlotRDirectCloseAlignedHonest.AlignedRoom` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), block (LE.le), hrows (Eq), fits (LE.le)`.
+- `TwoSlotRDirectCloseAlignedSolvedEvery.rAlignedRoom_of` states `TwoSlotRDirectCloseAlignedHonest.AlignedRoom` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), light (LE.le), refresh (LE.le), fits (LE.le)`.
+- `TwoSlotRDirectCloseAlignedHonest.v1RAlignedHonestAt` states `TwoSlotRDirectCloseAlignedHonest.V1RAlignedHonestAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), fits (LE.le)`.
+- `TwoSlotRDirectCloseAlignedHonest.v1RAlignedHonestTenAt` states `TwoSlotRDirectCloseAlignedHonest.V1RAlignedHonestTenAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), fits (LE.le)`.
+- `TwoSlotRDirectCloseAlignedHonest.v1RAlignedNonVacuousAt` states `TwoSlotRDirectCloseAlignedHonest.V1RAlignedNonVacuousAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), reference (LE.le), fits (LE.le)`.
+- `TwoSlotRDirectCloseAlignedHonest.v1RAlignedNonVacuousTenAt` states `TwoSlotRDirectCloseAlignedHonest.V1RAlignedNonVacuousTenAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), reference (LE.le), fits (LE.le)`.
+- `TwoSlotRDirectCloseAlignedSolved.rAlignedSolvedAt_of` states `TwoSlotRDirectCloseAlignedSolved.RAlignedSolvedAt` given `hK (LT.lt), bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases)`.
+- `TwoSlotRDirectCloseAlignedSolvedEvery.rAlignedSolved_honest_ideal` states `TwoSlotRDirectCloseAlignedSolvedEvery.AlignedHonestProverCertified` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), short (LT.lt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), hosted (LE.le), early (LE.le), room (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedHonest.AlignedRoom), hbound (LE.le)`.
+- `TwoSlotRDirectCloseAlignedSolvedEvery.rAlignedSolvedEveryAt_nine` states `TwoSlotRDirectCloseAlignedSolvedEvery.RAlignedSolvedEveryAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases)`.
+- `TwoSlotRDirectCloseAlignedSolvedEvery.rAlignedSolvedEveryAt_ten` states `TwoSlotRDirectCloseAlignedSolvedEvery.RAlignedSolvedEveryAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases)`.
+- `TwoSlotRDirectCloseAlignedSolvedEvery.rAlignedSolvedEvery_of` states `TwoSlotRDirectCloseAlignedSolvedEvery.RAlignedSolvedEveryFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases)`.
+- `TwoSlotRDirectCloseAlignedSolvedEvery.v1RAlignedSolvedEveryHonestAt` states `TwoSlotRDirectCloseAlignedSolvedEvery.V1RAlignedSolvedEveryHonestAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), fitsMap (LE.le)`.
+- `TwoSlotRDirectCloseAlignedSolvedEvery.v1RAlignedSolvedEveryHonestTenAt` states `TwoSlotRDirectCloseAlignedSolvedEvery.V1RAlignedSolvedEveryHonestTenAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), fitsMap (LE.le)`.
+- `TwoSlotRDirectCloseAlignedSolvedHonest.rAlignedSolved_honest` states `TwoSlotRDirectCloseAlignedSolvedHonest.AlignedSolvedAcceptsRun` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), short (LT.lt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), hosted (LE.le), early (LE.le), room (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedHonest.AlignedRoom)`.
+- `TwoSlotRDirectCloseAlignedSolvedHonest.v1RAlignedSolvedHonestAt` states `TwoSlotRDirectCloseAlignedSolvedHonest.V1RAlignedSolvedHonestAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), fits (LE.le)`.
+- `TwoSlotRDirectCloseAlignedSolvedHonest.v1RAlignedSolvedHonestTenAt` states `TwoSlotRDirectCloseAlignedSolvedHonest.V1RAlignedSolvedHonestTenAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), fits (LE.le)`.
+- `TwoSlotRDirectCloseAlignedSolvedHonest.v1RAlignedSolvedNonVacuousAt` states `TwoSlotRDirectCloseAlignedSolvedHonest.V1RAlignedSolvedNonVacuousAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), reference (LE.le), fits (LE.le)`.
+- `TwoSlotRDirectCloseAlignedSolvedHonest.v1RAlignedSolvedNonVacuousTenAt` states `TwoSlotRDirectCloseAlignedSolvedHonest.V1RAlignedSolvedNonVacuousTenAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), reference (LE.le), fits (LE.le)`.
+- `TwoSlotRDirectCloseAlignedSolvedIdeal.rAlignedSolvedIdeal_honest_ideal` states `TwoSlotRDirectCloseAlignedSolvedIdeal.AlignedIdealLaneHonestCertified` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), short (LT.lt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), hosted (LE.le), early (LE.le), room (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedHonest.AlignedRoom), hbound (LE.le)`.
+- `TwoSlotRDirectCloseAlignedSolvedIdeal.rAlignedSolvedIdealLaneAt_nine` states `TwoSlotRDirectCloseAlignedSolvedIdeal.RAlignedSolvedIdealLaneAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases)`.
+- `TwoSlotRDirectCloseAlignedSolvedIdeal.rAlignedSolvedIdealLaneAt_ten` states `TwoSlotRDirectCloseAlignedSolvedIdeal.RAlignedSolvedIdealLaneAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases)`.
+- `TwoSlotRDirectCloseAlignedSolvedIdeal.rAlignedSolvedIdealLaneKnowledge_of` states `TwoSlotRDirectCloseAlignedSolvedIdeal.RAlignedSolvedIdealLaneKnowledgeFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases)`.
+- `TwoSlotRDirectCloseAlignedSolvedIdeal.v1RAlignedSolvedIdealLaneHonestAt` states `TwoSlotRDirectCloseAlignedSolvedIdeal.V1RAlignedSolvedIdealLaneHonestAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), fitsMap (LE.le)`.
+- `TwoSlotRDirectCloseAlignedSolvedIdeal.v1RAlignedSolvedIdealLaneHonestTenAt` states `TwoSlotRDirectCloseAlignedSolvedIdeal.V1RAlignedSolvedIdealLaneHonestTenAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), fitsMap (LE.le)`.
+- `TwoSlotRDirectCloseAlignedSolvedLogged.rAlignedSolvedLoggedHonest_of` states `TwoSlotRDirectCloseAlignedSolvedLogged.RAlignedSolvedLoggedHonest` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), room (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedHonest.AlignedRoom)`.
+- `TwoSlotRDirectCloseAlignedSolvedLogged.v1RAlignedSolvedLoggedHonestAt` states `TwoSlotRDirectCloseAlignedSolvedLogged.V1RAlignedSolvedLoggedHonestAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), fits (LE.le)`.
+- `TwoSlotRDirectCloseAlignedSolvedLogged.v1RAlignedSolvedLoggedHonestTenAt` states `TwoSlotRDirectCloseAlignedSolvedLogged.V1RAlignedSolvedLoggedHonestTenAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), fits (LE.le)`.
+- `TwoSlotRDirectCloseAlignedSolvedWitness.rAlignedSolvedIdealLaneExtracts_of` states `TwoSlotRDirectCloseAlignedSolvedWitness.RAlignedSolvedIdealLaneExtractsFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), knowledge (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedSolvedIdeal.RAlignedSolvedIdealLaneKnowledgeFor)`.
+- `TwoSlotRDirectCloseAlignedSolvedWitness.rAlignedSolvedIdealLaneWitness_of` states `TwoSlotRDirectCloseAlignedSolvedWitness.RAlignedSolvedIdealLaneWitnessFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), L.read_priv (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), knowledge (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedSolvedIdeal.RAlignedSolvedIdealLaneKnowledgeFor), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), short (LE.le), hosted (LE.le), early (LE.le), room (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedHonest.AlignedRoom), hbound (LE.le), hb (LE.le)`.
+- `TwoSlotRDirectCloseAlignedSolvedWitness.v1RAlignedSolvedIdealLaneWitnessAt` states `TwoSlotRDirectCloseAlignedSolvedWitness.V1RAlignedSolvedIdealLaneWitnessAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), fitsMap (LE.le)`.
+- `TwoSlotRDirectCloseAlignedSolvedWitness.v1RAlignedSolvedIdealLaneWitnessTenAt` states `TwoSlotRDirectCloseAlignedSolvedWitness.V1RAlignedSolvedIdealLaneWitnessTenAt` given `bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), fitsMap (LE.le)`.
+- `TwoSlotRDirectCloseCoin.rDirectCloseCoin_of` states `TwoSlotRDirectCloseCoin.RDirectCloseCoin` given `hK (LT.lt)`.
+- `TwoSlotRDirectCloseCoin.rDirectCloseCoinComposed_of` states `TwoSlotRDirectCloseCoin.RDirectCloseCoinComposedFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged)`.
+- `TwoSlotRDirectCloseCompact.rDirectCloseCompact_of` states `TwoSlotRDirectCloseCompact.RDirectCloseCompact` given `hK (LT.lt)`.
+- `TwoSlotRDirectCloseComposed.rDirectCloseComposed_of` states `TwoSlotRDirectCloseComposed.RDirectCloseComposedFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged)`.
+- `TwoSlotRDirectCloseCompression.rDirectCloseCompression_of` states `TwoSlotRDirectCloseCompression.RDirectCloseCompression` given `hK (LT.lt)`.
+- `TwoSlotRDirectCloseCubed.rDirectCloseCubed_of` states `TwoSlotRDirectCloseCubed.RDirectCloseCubed` given `hK (LT.lt)`.
+- `TwoSlotRDirectCloseCubedHonest.rRegisterReduced_honest` states `TwoSlotRDirectCloseCubedHonest.CubedAcceptsRun` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.RegisterShape), early (LE.le), room (ProtogaLattice.Tests.TwoSlotRCubeCount.CubesFit)`.
+- `TwoSlotRDirectCloseCubedHonest.rDirectCloseCubedComplete_of` states `TwoSlotRDirectCloseCubedHonest.RDirectCloseCubedComplete` given `hK (LT.lt)`.
+- `TwoSlotRDirectCloseGameComplete.rDirectCloseGameComplete_of` states `TwoSlotRDirectCloseGameComplete.RDirectCloseGameComplete` given `hK (LT.lt)`.
+- `TwoSlotRDirectCloseHidden.rDirectCloseHidden_of` states `TwoSlotRDirectCloseHidden.RDirectCloseHidden` given `hK (LT.lt)`.
+- `TwoSlotRDirectCloseHiddenHonest.rHidden_honest` states `TwoSlotRDirectCloseHiddenHonest.HiddenAcceptsRun` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), short (LT.lt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), hosted (LE.le), early (LE.le), room (ProtogaLattice.Tests.TwoSlotRDirectCloseHiddenHonest.HiddenRoom)`.
+- `TwoSlotRDirectCloseHiddenShared.rDirectCloseHiddenShared_of` states `TwoSlotRDirectCloseHiddenShared.RDirectCloseHiddenShared` given `hK (LT.lt)`.
+- `TwoSlotRDirectCloseHiddenSolved.rDirectCloseHiddenSolved_of` states `TwoSlotRDirectCloseHiddenSolved.RDirectCloseHiddenSolved` given `hK (LT.lt)`.
+- `TwoSlotRDirectCloseHiddenSplit.rDirectCloseHiddenSplit_of` states `TwoSlotRDirectCloseHiddenSplit.RDirectCloseHiddenSplit` given `hK (LT.lt)`.
+- `TwoSlotRDirectCloseHonest.rDirectCloseSetupComplete_of` states `TwoSlotRDirectCloseHonest.RDirectCloseSetupComplete` given `hK (LT.lt)`.
+- `TwoSlotRDirectCloseHonest.rRegisterSetup_honest` states `TwoSlotRDirectCloseHonest.RegisterAcceptsRun` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.RegisterShape), early (LE.le)`.
+- `TwoSlotRDirectCloseIdealLane.rAccSetupIdeal_honest_ideal` states `TwoSlotRDirectCloseIdealLane.IdealLaneHonestCertified` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), short (LT.lt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), hosted (LE.le), early (LE.le), hbound (LE.le)`.
+- `TwoSlotRDirectCloseIdealLane.rDirectCloseIdealLane_of` states `TwoSlotRDirectCloseIdealLane.RDirectCloseIdealLaneFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape)`.
+- `TwoSlotRDirectCloseIdealLane.rDirectCloseIdealLaneKnowledge_of` states `TwoSlotRDirectCloseIdealLane.RDirectCloseIdealLaneKnowledgeFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape)`.
+- `TwoSlotRDirectCloseIdealLaneJoint.rDirectCloseIdealLaneExtracts_of` states `TwoSlotRDirectCloseIdealLaneJoint.RDirectCloseIdealLaneExtractsFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), knowledge (ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.RDirectCloseIdealLaneKnowledgeFor)`.
+- `TwoSlotRDirectCloseIdealLaneJoint.rDirectCloseIdealLaneJoint_of` states `TwoSlotRDirectCloseIdealLaneJoint.RDirectCloseIdealLaneJointFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), knowledge (ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.RDirectCloseIdealLaneKnowledgeFor)`.
+- `TwoSlotRDirectCloseIdealLaneWitness.rDirectCloseIdealLaneWitness_of` states `TwoSlotRDirectCloseIdealLaneWitness.RDirectCloseIdealLaneWitnessFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), L.read_priv (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), knowledge (ProtogaLattice.Tests.TwoSlotRDirectCloseIdealLane.RDirectCloseIdealLaneKnowledgeFor), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), short (LE.le), hosted (LE.le), early (LE.le), hbound (LE.le), hb (LE.le)`.
+- `TwoSlotRDirectCloseNonInteractive.rNonInteractive_honest_run` states `TwoSlotRDirectCloseNonInteractive.HonestRunAccepted` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), fitsK (LE.le), hrows (Eq), hend (Eq), rest (ProtogaLattice.Tests.TwoSlotRSteps.RRestFits), fits (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), lat.read_priv (Eq), valid (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.ScheduledRun), short (LT.lt), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), hosted (LE.le), early (LE.le)`.
+- `TwoSlotRDirectCloseNonInteractive.rDirectCloseNonInteractiveAcc_of` states `TwoSlotRDirectCloseNonInteractive.RDirectCloseNonInteractiveAcc` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), off (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.TagsOffRoots), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape)`.
+- `TwoSlotRDirectCloseNonInteractive.rDirectCloseNonInteractive_of` states `TwoSlotRDirectCloseNonInteractive.RDirectCloseNonInteractiveFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged), off (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.TagsOffRoots), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.RegisterShape)`.
+- `TwoSlotRDirectCloseNonInteractive.rNonInteractiveAccComplete_of` states `TwoSlotRDirectCloseNonInteractive.RNonInteractiveAccComplete` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape)`.
+- `TwoSlotRDirectCloseNonInteractive.rNonInteractiveComplete_of` states `TwoSlotRDirectCloseNonInteractive.RNonInteractiveComplete` given `hK (LT.lt)`.
+- `TwoSlotRDirectCloseSetup.rDirectCloseClearComposed_of` states `TwoSlotRDirectCloseSetup.RDirectCloseClearComposedOn` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), L.read_priv (Eq), sound (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepSound), ranged (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.StepRanged), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.RegisterShape)`.
+- `TwoSlotRDirectCloseSetup.rDirectCloseSetup_of` states `TwoSlotRDirectCloseSetup.RDirectCloseSetup` given `hK (LT.lt)`.
+- `TwoSlotRDirectCloseSimulator.rDirectCloseSimulator_of` states `TwoSlotRDirectCloseSimulator.RDirectCloseSimulatorFor` given `hK (LT.lt), circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), Ms.fc.next_eq (Eq), Ms.fc.sound, Ms.fc.complete (And), Ms.fc.rows_depend (ProtogaLattice.Exec.Circuit.Row.DependsBelow), Ms.depends, Ms.mono, Ms.assumptions (And), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), off (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.TagsOffRoots), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseSetup.RegisterShape)`.
+- `TwoSlotRDirectCloseVerifier.rDirectCloseVerifier_of` states `TwoSlotRDirectCloseVerifier.RDirectCloseVerifier` given `hK (LT.lt)`.
+- `TwoSlotRFinalAlignedHonest.v1_aligned_milestone_of_prints` states `TwoSlotRFinalAlignedMilestone.V1AlignedFinalMilestone` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), hosted (LE.le), room (LE.le), cod.snd.fst.property (Function.Injective), cod.snd.snd.* (ProtogaLattice.Compression.Game.Codec), prover.* (ProtogaLattice.Compression.Game.Restorer), atMost (ProtogaLattice.Compression.Game.Restorer.AtMost), unseen (ProtogaLattice.Compression.Game.Restorer.Fresh), names (ProtogaLattice.Compression.Game.Restorer.Names), accepted (Eq), table (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.TableGameSound), fs (ProtogaLattice.Compression.fiat_shamir_fixed), below (LE.le), small (LT.lt), printer (Exists), prints (ProtogaLattice.Compression.Game.Restorer.Prints)`.
+- `TwoSlotRFinalAlignedHonest.v1_aligned_truncated_milestone_committed` states `TwoSlotRFinalAlignedMilestone.V1AlignedFinalMilestone` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), hosted (LE.le), room (LE.le), cod.snd.fst.property (Function.Injective), cod.snd.snd.* (ProtogaLattice.Compression.Game.Codec), printer (Exists), committed (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.DirectCloseCommittedHonest), table (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.TableGameSound), fs (ProtogaLattice.Compression.fiat_shamir_fixed), below (LE.le), small (LT.lt)`.
+- `TwoSlotRFinalFreeHonest.v1_free_milestone_of_prints` states `TwoSlotRFinalFreeMilestone.V1FreeFinalMilestone` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), host (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedGroups.Hosts), hosted (LE.le), cod.snd.fst.property (Function.Injective), cod.snd.snd.* (ProtogaLattice.Compression.Game.Codec), prover.* (ProtogaLattice.Compression.Game.Restorer), atMost (ProtogaLattice.Compression.Game.Restorer.AtMost), unseen (ProtogaLattice.Compression.Game.Restorer.Fresh), names (ProtogaLattice.Compression.Game.Restorer.Names), accepted (Eq), table (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.TableGameSound), fs (ProtogaLattice.Compression.fiat_shamir_fixed), below (LE.le), small (LT.lt), printer (Exists), prints (ProtogaLattice.Compression.Game.Restorer.Prints)`.
+- `TwoSlotRFinalFreeHonest.v1_free_truncated_milestone_committed` states `TwoSlotRFinalFreeMilestone.V1FreeFinalMilestone` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), host (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedGroups.Hosts), hosted (LE.le), cod.snd.fst.property (Function.Injective), cod.snd.snd.* (ProtogaLattice.Compression.Game.Codec), printer (Exists), committed (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.Argued.DirectCloseCommittedHonest), table (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.TableGameSound), fs (ProtogaLattice.Compression.fiat_shamir_fixed), below (LE.le), small (LT.lt)`.
+- `TwoSlotRFinalExplicit.v1_milestone_of_honest` states `TwoSlotRFinalHonest.V1FinalMilestone` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), run.* (ProtogaLattice.Tests.TwoSlotRFinalExplicit.V1Run), hosted (LE.le), early (LE.le), cod.snd.fst.property (Function.Injective), cod.snd.snd.* (ProtogaLattice.Compression.Game.Codec), table (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.DirectCloseCompressedSound), fs (ProtogaLattice.Compression.fiat_shamir_fixed), below (LE.le), small (LT.lt), printer (Exists), prints (ProtogaLattice.Compression.Game.Restorer.Prints)`.
+- `TwoSlotRFinalHonest.v1_milestone_of_prints` states `TwoSlotRFinalHonest.V1FinalMilestone` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), hosted (LE.le), cod.snd.fst.property (Function.Injective), cod.snd.snd.* (ProtogaLattice.Compression.Game.Codec), prover.* (ProtogaLattice.Compression.Game.Restorer), atMost (ProtogaLattice.Compression.Game.Restorer.AtMost), unseen (ProtogaLattice.Compression.Game.Restorer.Fresh), names (ProtogaLattice.Compression.Game.Restorer.Names), accepted (Eq), table (ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.DirectCloseCompressedSound), fs (ProtogaLattice.Compression.fiat_shamir_fixed), below (LE.le), small (LT.lt), printer (Exists), prints (ProtogaLattice.Compression.Game.Restorer.Prints)`.
+- `TwoSlotRSlotCompression.rSlotCompression_of` states `TwoSlotRSlotCompression.RSlotCompression` given `hK (LT.lt), few (LE.le), hbound (Eq)`.
+- `TwoSlotRSlotCompressionRun.rSlotCompressionRun_of` states `TwoSlotRSlotCompressionRun.RSlotCompressionRun` given `hK (LT.lt)`.
+- `TwoSlotRBlockFit.ShapeFits.rStepFits` states `TwoSlotRSteps.RStepFits` given `h (ProtogaLattice.Tests.TwoSlotRBlockFit.ShapeFits), hrows (Eq), hk (Eq), hlen (Eq), hlane (Eq), hfield (Eq), hS (ProtogaLattice.Exec.Circuit.Block.FitsSpans)`.
+- `TwoSlotRSteps.RStepFits.mono` states `TwoSlotRSteps.RStepFits` given `h (ProtogaLattice.Tests.TwoSlotRSteps.RStepFits), hr (LE.le), hc (LE.le)`.
+- `TwoSlotRTransferApplication.applicationRunCode_of_scheduled` states `TwoSlotRTransferApplication.ApplicationRunCode` given `inst (NeZero), inst (Fact), inst (Fact), inst (NeZero), X.circuits.light.lay.span.lane_injective (Function.Injective), X.circuits.light.lay.owner_lane (Eq), X.circuits.refresh.lay.span.lane_injective (Function.Injective), X.circuits.refresh.lay.owner_lane (Eq), X.two_w_lt (LT.lt), X.bits.* (Function.Embedding), R.steps.step.code.injective (Function.Injective), R.steps.step.fits (LE.le), R.steps.step.points (Eq), R.steps.coords.* (LinearEquiv), R.old (LT.lt), h (Exists)`.
+- `TwoSlotRVerifier.rKeyedVerifierCalls_of` states `TwoSlotRVerifier.RKeyedVerifierCalls` given `hK (LT.lt), hfold (Eq), hlight (LE.le)`.
+- `TwoSlotRVerifier.rKeyedVerifierTerms_of` states `TwoSlotRVerifier.RKeyedVerifierTerms` given `hK (LT.lt), hfold (Eq), hlight (LE.le)`.
+- `TwoSlotRVerifier.rProofSize_of` states `TwoSlotRVerifier.RProofSize` given `hK (LT.lt), hbound (Eq)`.
+- `TwoSlotRVerifier.rVerifierCalls_of` states `TwoSlotRVerifier.RVerifierCalls` given `hK (LT.lt), hfold (Eq), hlight (LE.le)`.
 - `Counterexamples.literal_boot_per_digit_false` states `¬ Counterexamples.LiteralBootPerDigit` given `inst (Nontrivial)`.
+- `TwoSlotRFinalAlignedDegenerate.v1_aligned_not_milestone_rejectAll` states `¬ TwoSlotRFinalAlignedMilestone.V1AlignedFinalMilestone` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), bases (ProtogaLattice.Tests.TwoSlotRDirectCloseAligned.AlignedBases), inst (Nonempty), inst (Nonempty), cod.snd.fst.property (Function.Injective), cod.snd.snd.* (ProtogaLattice.Compression.Game.Codec), codes.move.* (ProtogaLattice.Compression.Game.Restorer.Move), rel.snd.* (ProtogaLattice.Compression.CommitProtocol.Relaxation), strategy.* (ProtogaLattice.Compression.Game.Rewinder)`.
+- `TwoSlotRFinalFreeDegenerate.v1_free_not_milestone_rejectAll` states `¬ TwoSlotRFinalFreeMilestone.V1FreeFinalMilestone` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), host (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedGroups.Hosts), inst (Nonempty), inst (Nonempty), cod.snd.fst.property (Function.Injective), cod.snd.snd.* (ProtogaLattice.Compression.Game.Codec), codes.move.* (ProtogaLattice.Compression.Game.Restorer.Move), rel.snd.* (ProtogaLattice.Compression.CommitProtocol.Relaxation), strategy.* (ProtogaLattice.Compression.Game.Rewinder)`.
+- `TwoSlotRFinalFreeSeparated.v1_free_not_separated_rejectAll` states `¬ TwoSlotRFinalFreeSeparated.V1FreeSeparatedMilestone` given `circuits.light.lay.span.lane_injective (Function.Injective), circuits.light.lay.owner_lane (Eq), circuits.refresh.lay.span.lane_injective (Function.Injective), circuits.refresh.lay.owner_lane (Eq), lays.light.span.lane_injective (Function.Injective), lays.light.owner_lane (Eq), lays.refresh.span.lane_injective (Function.Injective), lays.refresh.owner_lane (Eq), s.* (ProtogaLattice.Tests.TwoSlotRDirectCloseAccSetup.AccShape), host (ProtogaLattice.Tests.TwoSlotRDirectCloseAlignedGroups.Hosts), inst (Nonempty), inst (Nonempty), cod.snd.fst.property (Function.Injective), cod.snd.snd.* (ProtogaLattice.Compression.Game.Codec), codes.move.* (ProtogaLattice.Compression.Game.Restorer.Move), rel.snd.* (ProtogaLattice.Compression.CommitProtocol.Relaxation), strategy.* (ProtogaLattice.Compression.Game.Rewinder)`.
+
+## Other test theorems with named assumptions
+
+These theorems state their result directly. The target counts above exclude them.
+
+- `TwoSlotClosed.v1TwoSlotStepsKnowledge` takes `ProtogaLattice.Protocols.IVC.Assumption1`.
+- `TwoSlotClosed.v1TwoSlotStepsKnowledgeAt` takes `ProtogaLattice.Protocols.IVC.Assumption1`.
+- `TwoSlotIVC.v1TwoSlotKnowledge` takes `ProtogaLattice.Protocols.IVC.Assumption1`.
+- `TwoSlotIVC.v1TwoSlotKnowledgeAt` takes `ProtogaLattice.Protocols.IVC.Assumption1`.
+- `TwoSlotIvcSound.V1FinalParts.nonempty₁` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSound.V1FinalParts.nonempty₂` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSound.accepted_length` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSound.honest_le_v1Restorations` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSound.rejecting_ideal_sound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSound.rejecting_never_broken` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSound.two_slot_ivc_knowledge` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSound.two_slot_ivc_sound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSound.two_slot_ivc_sound_elements` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSound.two_slot_ivc_sound_elements_of_separated` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSound.two_slot_ivc_sound_truncated` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSound.two_slot_ivc_sound_with_advice` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSound.two_slot_ivc_sound_within` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSound.v1Attack_weak_printer` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSound.v1Ground_le` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSoundToy.toyBytes_length` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSoundToy.toyBytes_short` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSoundToy.toy_codable` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSoundToy.toy_openingBytes` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSoundToy.toy_outer_string` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSoundToy.v1ToyRow_accepting` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSoundToy.v1ToyRow_accepts` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSoundToy.v1ToyRow_broken` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSoundToy.v1ToyRow_grinds` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSoundToy.v1ToyRow_ground` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotIvcSoundToy.v1ToyRow_runs` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotLongRun.v1TwoSlotStepsAdditiveAssumption1` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
+- `TwoSlotLongRun.v1TwoSlotStepsAdditiveLongRun` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_additive_fold_knowledge`.
+- `TwoSlotRAlignedTableGameTransfer.v1AlignedSolved_no_move_code` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRAlignedTableGameTransfer.v1AlignedSolved_unread` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAccCubed.rAccReduced_fits` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAccCubed.rAccReduced_shape` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAccCubed.rAccReduced_sizes` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAligned.rAligned_lossless` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAligned.rAligned_restores` takes `ProtogaLattice.Compression.Game.Interaction.Restores`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAligned.rAligned_sizes` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAligned.rAligned_sound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedFreeWire.eq_1` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedFreeWire_keeps` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedFreeWire_values` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedFree_accepted` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedFree_early_both` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedFree_early_one` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedFree_off` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedFree_reads` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedFree_restores` takes `ProtogaLattice.Compression.Game.Interaction.Restores`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedFree_sound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedFree_table_free` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFree.rAlignedMarked_early` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFreeClear.hidden_clear_blind` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFreeClear.rAlignedFreeWire_of_clear` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFreeClear.rAlignedFreeWire_of_committed` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFreeEvery.rAlignedFreeSolved_ensures` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFreeEvery.rAlignedFreeSolved_honest_prover` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFreeHonest.rAlignedFree_complete` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFreeIdeal.rAlignedFreeIdeal_game` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFreeIdeal.rAlignedFreeSolvedIdeal_ensures` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFreeIdeal.rAlignedFreeSolvedIdeal_fits` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFreeIdeal.rAlignedFreeSolvedIdeal_honest_prover` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFreeIdeal.rAlignedFreeSolvedIdeal_honest_prover_on` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFreeIdeal.rAlignedMarkedIdeal_early` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFreeRegister.rAlignedFreeSolved_blind` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFreeRegister.rAlignedFreeSolved_fits` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFreeRegister.rAlignedFreeSolved_group` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFreeRegister.rAlignedFreeSolved_table_free` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFreeRegister.rAlignedFree_game` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFreeRegister.rAlignedPublic_blind` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFreeWitness.rAlignedFreeSolvedIdeal_honest_family` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedFreeWitness.rAlignedFreeSolvedIdeal_honest_one` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedGroups.rAlignedSolvedWire.eq_1` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedGroups.rAlignedSolvedWire_keeps` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedGroups.rAlignedSolved_blocks` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedGroups.rAlignedSolved_early` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedGroups.rAlignedSolved_group_off` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedGroups.rAlignedSolved_main_free` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedGroups.rAlignedSolved_reads` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedGroups.rAlignedSolved_unread` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedGroups.rAlignedSolved_zeroed` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedHonest.rAligned_complete` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedShared.rAlignedShared_fits` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedShared.rAlignedShared_lossless` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedShared.rAlignedShared_restores` takes `ProtogaLattice.Compression.Game.Interaction.Restores`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedShared.rAlignedShared_shape` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedShared.rAlignedShared_sound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedSolved.rAlignedSolved_blind` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedSolved.rAlignedSolved_checks` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedSolved.rAlignedSolved_fits` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedSolved.rAlignedSolved_lossless` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedSolved.rAlignedSolved_restores` takes `ProtogaLattice.Compression.Game.Interaction.Restores`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedSolved.rAlignedSolved_shape` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedSolvedEvery.rAlignedSolved_ensures` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedSolvedEvery.rAlignedSolved_honest_prover` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedSolvedHonest.rAlignedSolved_complete` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedSolvedIdeal.rAlignedSolvedIdeal_ensures` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedSolvedIdeal.rAlignedSolvedIdeal_fits` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedSolvedIdeal.rAlignedSolvedIdeal_honest_prover` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedSolvedIdeal.rAlignedSolvedIdeal_honest_prover_on` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedSolvedIdeal.rAlignedSolvedIdeal_shape` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedSolvedLogged.rAlignedSolved_honest_run_within` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedSolvedWitness.rAlignedSolvedIdeal_honest_family` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseAlignedSolvedWitness.rAlignedSolvedIdeal_honest_one` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseCanonicalCodes.v1Codes_prints_of_sized` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseCubed.rRegisterReduced_fits` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseCubed.rRegisterReduced_shape` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseCubed.rRegisterReduced_shape_both` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseCubed.rRegisterReduced_sizes` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseCubedHonest.rRegisterReduced_complete` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseCubedHonest.rRegisterReduced_honest_clears` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseHidden.rHidden_blind` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseHidden.rHidden_restores` takes `ProtogaLattice.Compression.Game.Interaction.Restores`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseHidden.rHidden_shape` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseHiddenHonest.rHidden_complete` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseHiddenShared.rHiddenShared_blind` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseHiddenShared.rHiddenShared_checks` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseHiddenShared.rHiddenShared_fits` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseHiddenShared.rHiddenShared_lossless` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseHiddenShared.rHiddenShared_restores` takes `ProtogaLattice.Compression.Game.Interaction.Restores`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseHiddenShared.rHiddenShared_shape` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseHiddenSolved.rHiddenSolved_blind` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseHiddenSolved.rHiddenSolved_checks` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseHiddenSolved.rHiddenSolved_fits` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseHiddenSolved.rHiddenSolved_lossless` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseHiddenSolved.rHiddenSolved_restores` takes `ProtogaLattice.Compression.Game.Interaction.Restores`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseHiddenSolved.rHiddenSolved_shape` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseHiddenSplit.rHiddenSplit_blind` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseHiddenSplit.rHiddenSplit_checks` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseHiddenSplit.rHiddenSplit_fits` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseHiddenSplit.rHiddenSplit_lossless` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseHiddenSplit.rHiddenSplit_restores` takes `ProtogaLattice.Compression.Game.Interaction.Restores`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRDirectCloseHiddenSplit.rHiddenSplit_shape` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedCodes.v1AlignedBitCodes_within` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedCodes.v1AlignedCodes_faithful` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedCodes.v1AlignedCodes_prints_of_sized` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedCodes.v1AlignedMessageCodes_total` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedCodes.v1AlignedSolved_reads` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedCodes.v1Reduced_reads` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedDegenerate.v1_aligned_cleanCodes_table_zero` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedDegenerate.v1_aligned_keyedCodes_faithful` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedDegenerate.v1_aligned_keyed_table_zero` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedDegenerate.v1_aligned_not_milestone_acceptAll` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedDegenerate.v1_aligned_not_milestone_cleanCodes` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedHonest.v1_aligned_milestone_of_prints_ge` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedHonest.v1_aligned_truncated_classes_honest` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedHonest.v1_aligned_truncated_honest` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedMilestone.V1AlignedFinalMilestone.sound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedMilestone.v1_aligned_milestone_accepting` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedSolved.v1AlignedSolved_blind` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedSolved.v1Reduced_fits` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedSolved.v1Reduced_game` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedSolved.v1_aligned_clear_blind` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedSolved.v1_aligned_final_accepts` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedSolved.v1_aligned_final_complete` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedSolved.v1_aligned_final_composition` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedSolved.v1_aligned_final_composition_trivial` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedSolved.v1_aligned_final_maps` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedSolved.v1_aligned_game_canEnsure` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedWitness.v1_aligned_truncated_accepts` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedWitness.v1_aligned_truncated_codable` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedWitness.v1_aligned_truncated_codec_exists` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalAlignedWitness.v1_aligned_truncated_complete` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalComposition.v1_final_composition` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_compressed_transfer`.
+- `TwoSlotRFinalComposition.v1_final_composition_trivial` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalExplicit.v1Honest_honest` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeCodes.v1FreeBitCodes_within` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeCodes.v1FreeCodes_faithful` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeCodes.v1FreeCodes_prints_of_sized` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeCodes.v1FreeMessageCodes_total` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeCodes.v1FreeNorm_codes` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeCodes.v1FreeNorm_decode` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeCodes.v1FreeNorm_first` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeCodes.v1FreeNorm_game` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeCodes.v1FreeNorm_table` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeCodes.v1FreeReduced_reads` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeCodes.v1FreeSolved_reads` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeDegenerate.v1_free_cleanCodes_table_zero` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeDegenerate.v1_free_keyedCodes_faithful` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeDegenerate.v1_free_keyed_table_zero` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeDegenerate.v1_free_not_milestone_acceptAll` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeDegenerate.v1_free_not_milestone_cleanCodes` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeHonest.v1_free_milestone_of_prints_ge` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeHonest.v1_free_truncated_classes_honest` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeHonest.v1_free_truncated_honest` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeMilestone.V1FreeFinalMilestone.sound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeMilestone.v1_free_milestone_accepting` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeSeparated.V1FreeSeparatedMilestone.sound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeSeparated.v1_free_not_separated_acceptAll` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeSeparated.v1_free_separated_of_truncated` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeSeparated.v1_free_truncated_honest_side` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeSeparated.v1_free_truncated_runs` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeSolved.v1FreeReduced_fits` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeSolved.v1FreeReduced_game` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeSolved.v1FreeSolved_blind` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeSolved.v1FreeSolved_game` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeSolved.v1_free_clear_blind` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeSolved.v1_free_final_accepts` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeSolved.v1_free_final_complete` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeSolved.v1_free_final_composition` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeSolved.v1_free_final_composition_trivial` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeSolved.v1_free_game_canEnsure` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeWitness.v1FreeLift₁_decode` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeWitness.v1FreeLift₁_group` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeWitness.v1_free_truncated_accepts` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeWitness.v1_free_truncated_codable` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeWitness.v1_free_truncated_codec_exists` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalFreeWitness.v1_free_truncated_complete` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalHonest.V1FinalMilestone.sound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalHonest.v1_milestone_of_prints_ge` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalHonest.v1_truncated_classes_honest` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalHonest.v1_truncated_honest` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalHonest.v1_truncated_milestone_committed` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalNonVacuity.v1_acceptAll_bound` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_compressed_transfer`.
+- `TwoSlotRFinalWitness.v1_truncated_final_composition` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`, `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_compressed_transfer`.
+- `TwoSlotRFinalWitness.v1_truncated_honest_printer_exists` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalWitness.v1_truncated_lift` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalWitness.v1_truncated_milestone` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalWitness.v1_truncated_opening` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFinalWitness.v1_truncated_verify_accepts` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFreeTableGameTransfer.v1FreeSolved_no_move_code` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFreeTableGameTransfer.v1FreeSolved_unread` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFreeTableGameTransfer.v1RAlignedTableGameTransfer_one` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotRFreeTableGameTransfer.v1RFreeTableGameTransfer_one` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
+- `TwoSlotROpeningInstance.v1OpeningVerify_eq` takes `ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.VariantR.DirectCloseCoin`.
 
 ## `tests.Compression.CheckpointRegression`
 
@@ -483,6 +1009,12 @@ These theorems state the indicated proposition under the listed binders or recor
 | `SumcheckSoundTypo` | `sumcheckSoundTypo` | choice, Quot.sound, propext |  | `f8b55d1f31909710` | `SumcheckSound` with a typo: the sampling-set hypothesis has lost its `a ≠ a'`. |
 | `SumcheckSoundTypoNonVacuous` | refuted by `sumcheckSoundTypoNonVacuous_false` | choice, Quot.sound, propext |  | `39bbb40474ae94a9` | `SumcheckSoundNonVacuous` with the typo of `SumcheckSoundTypo`. |
 
+## `tests.Meta.TwoSlotIdealNonVacuity`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `IdealExtractionNonVacuous` | `idealExtractionNonVacuous` | Quot.sound, propext |  | `7883c57895c46f3f` | **The hypotheses of `IdealScheme.extraction_valid` hold together on an accepted claim.** On the toy scheme: the certificate's extractor `toyExt` turns a witness of a certificate's new accumulator into satisfying witnesses of its public inputs and a witness of its old accumulator; the verifier of Construction 2 accepts `toyClaim`; the final proof's digests open at the last running and fresh instances; each decider's accumulator has a witness; `Binds` holds at the light step and at the refresh step, both past the base; the final proof has one export and a tail certificate; and the extraction is the three witnesses of the run. |
+
 ## `tests.Paper.AuthorPoints`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -586,6 +1118,46 @@ These theorems state the indicated proposition under the listed binders or recor
 | `SZRootCount` | `szRootCount` | choice, Quot.sound, propext |  | `8793906d64f13264` | Lemma 1 for one variable: a nonzero polynomial of degree at most `d` has at most `d` roots in a sampling set. |
 | `SZTotalDegree` | `szTotalDegree` | choice, Quot.sound, propext |  | `679e3b526f25a966` | Schwartz–Zippel over a sampling set, total-degree form: a nonzero `k`-variate `f` has at most `totalDegree f · \|S\|^(k−1)` zeros in `S^k`. |
 
+## `tests.V1.AccumulationCompiledSound`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1CompiledAdvantage` | `v1CompiledAdvantage` | choice, Quot.sound, propext |  | `b121fe8684db39d8` | **The advantage against the compiled accumulation step at v1 at `2^64` queries.** For every challenge field `K` with coordinates of length 4, every system of degree at most `7` and every choice of capacities: an adversary whose `N` queries and the verifier's `⌊(69κ + 467)/12⌋ + 5550` calls number at most `2^64` makes `v1Compiled` fail on less than a `2^-56` share of the permutations. |
+| `V1CompiledSound` | `v1CompiledSound` | choice, Quot.sound, propext |  | `7861ad041d5b56c7` | **Knowledge soundness of the compiled accumulation step at v1, with every side condition discharged.** For every challenge field `K` with coordinates of length 4 over `q = 2^64 − 59`, every system `S` of `2^25` equations of degree at most `7` in `2^19` witness variables and every choice `T` of capacities: `v1Compiled` is sound within `(N + c) · 2^-120` for `v1StepCode` and `v1StepCorrector`, with `c = ⌊(69κ + 467)/12⌋ + 5550` the verifier's calls. |
+
+## `tests.V1.AccumulationJoin`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1AccumulatorInRelation` | `v1AccumulatorInRelation` | choice, Quot.sound, propext |  | `59058e8951cb474c` | At v1's field, for every tree of v1's shape, every oracle and every value of the challenges: the fresh accumulator of the pair `(toyX, toyW)` is in the two-field accumulation relation at the Reed-Solomon code on the points `2^j`; the accumulator that one step makes of that pair and that accumulator is in the relation; the decider accepts it; and it is in `rsAccRelation` on those points. |
+| `V1CodeExtraction` | `v1CodeExtraction` | choice, Quot.sound, propext |  | `a35ba53efc21f113` | `SpongeTree.extract_adversary_ne_le` at v1's sponge (rate `12`, capacity `4` over `2^64 − 59`), a tree of three children a node and digests of four elements whose leaf holds `width` symbols, and the `width`-interleaving of the Reed-Solomon code of message length `k` on the `n ≤ 2^25` points `2^j`, corrected a row at a time by interpolation. |
+
+## `tests.V1.AccumulationRounds`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1FirstRoundNumbers` | `v1FirstRoundNumbers` | Quot.sound, propext |  | `5eec4265bec7693b` | `1 + max (ν + 1) (m + 7)` at v1's `m = 6 + 19` is `33` for `ν ≤ 30`, so at v1's `ν = 23`, and at `m ≤ 21`, `ν ≤ 25` it is at most `29`. |
+
+## `tests.V1.AccumulationSound`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1StepRestoreSound` | `v1StepRestoreSound` | choice, Quot.sound, propext |  | `d0af0f4709b50baa` | **State-restoration knowledge soundness of the v1 accumulation step, with every coding hypothesis discharged.** For every challenge field `K` of `q^4` elements over `q = 2^64 − 59` and every system of `2^25` equations of degree at most `7` in `2^19` witness variables: against every prover that asks for at most `n` challenges and then names a path of the step's game, the probability that the path ends in an outcome without `Extracts` is at most `n · 2^-120`, for the extractor in any coordinates of `K` over the v1 field. |
+
+## `tests.V1.AccumulationStepError`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1AgreementTerms` | `v1AgreementTerms` | choice, Quot.sound, propext |  | `0a414ca4816e8c79` | The agreement terms. |
+| `V1FirstRoundTerm` | `v1FirstRoundTerm` | choice, Quot.sound, propext |  | `765c87559ec8c2d8` | The first round of the first sum-check at the third-distance radius: the round's bad set and the agreement failures of its `2^6` pairs have density at most `2^-228` together. |
+| `V1ShiftBiased` | `v1ShiftBiased` | choice, Quot.sound, propext |  | `da6cfc6d0858eebf` | The shift term at the unique decoding radius with the bias `(1 + 2^23/q)^t` of positions drawn as field elements: at most `2^-120` at `t = 132` and above it at `t = 131`. |
+| `V1ShiftHalf` | `v1ShiftHalf` | choice, Quot.sound, propext |  | `c61c86e129eb86b5` | The shift term at the unique decoding radius: at most `2^-120` at `t = 132` and above it at `t = 131`. |
+| `V1ShiftPadding` | `v1ShiftPadding` | choice, Quot.sound, propext |  | `8cd83caabc1ab84d` | The evaluation claims of the second sum-check: one for the fold, `123` padding and `132` shift queries are `2^8`, and `2^7` does not hold the fold's claim and the `132` shift queries. |
+| `V1ShiftThird` | `v1ShiftThird` | choice, Quot.sound, propext |  | `56bf280e00a883a5` | The shift term at the third-distance radius: at most `2^-120` at `t = 222` and above it at `t = 221`. |
+| `V1StepRadii` | `v1StepRadii` | choice, Quot.sound, propext |  | `b4657d0f29c92307` | At `n = 2^23` and dimension `2^19` the distance is `7864321`. |
+| `V1SumCheckTerms` | `v1SumCheckTerms` | choice, Quot.sound, propext |  | `7d05766c5f6764b9` | The sum-check terms: the first sum-check's round degree is `33`, and a round has a bad set of density at most `33 / \|K\|`; a round of the second has `2 / \|K\|`. |
+| `V1ZeroCheckTerms` | `v1ZeroCheckTerms` | choice, Quot.sound, propext |  | `a8d28d7af9d3a225` | The zero-check terms over a field of `q^4` elements: `25 / \|K\|` for a fresh instance, `(7 + 1) / \|K\|` for the first sum-check, `8 / \|K\|` for the second, and `1 / \|K\|` for one coordinate. |
+
 ## `tests.V1.Binding`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -629,6 +1201,25 @@ These theorems state the indicated proposition under the listed binders or recor
 | `V1RepairCost` | `v1RepairCost` | propext |  | `9702ab4c97d82ff3` | DR-004's cost at v1, from `Params`' size functions (`Spec.Parameters.Profile`), per boot, with one Π_NC run per sub-digit as the chain folds them (each in its own step, as v1's step runs Π_NC on its fresh input). |
 | `V1RepairedChain` | `v1RepairedChain` | choice, Quot.sound, propext |  | `7a51f5e1d24de2d5` | DR-004 at the deferred boot's profile (`T = 128`, `k' = 2`, `L = 64`, `B = 1`, `Z = 2T`). |
 
+## `tests.V1.CodeCommitment`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `CodeCommitmentComplete` | `codeCommitmentComplete` | choice, Quot.sound, propext |  | `568afea3319f9619` | Whatever answers the permutation's calls, the honest opening of symbol `j` of a word of at most `arity ^ h` symbols verifies against the word's commitment, at the `j`-th position. |
+| `CodeCommitmentExtracts` | `codeCommitmentExtracts` | choice, Quot.sound, propext |  | `e7ea3677bfacd54c` | Extraction of an exact codeword. |
+| `ToyCodeExtracts` | `toyCodeExtracts` | choice, Quot.sound, propext |  | `1b352cb2a3746432` | The hypotheses of `SpongeTree.extractMessages_eq_of_verifiesOn` hold on the toy, given that the trace of the four honest openings has no collision: from that trace and the commitment, the extractor returns the three messages. |
+| `V1ReedSolomon` | `v1ReedSolomon` | choice, Quot.sound, propext |  | `aca4a78ab7a2d54a` | DR-041's code at v1: on the points `1, 2, …, 2^(n-1)` of `F_q`, for a length `n ≤ 2^25` and a message length `k ≤ n`, the points are distinct, two codewords differ in at least `n − k + 1` positions, and `ReedSolomon.correct` is an erasure corrector up to that distance (`RoK.Code.IsErasureCorrector`). |
+
+## `tests.V1.CompileGroundwork`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1PositionDraw` | `v1PositionDraw` | choice, Quot.sound, propext |  | `f27eb20364599117` | `IndexDraw.density_position_le_linear` at v1's field, for 132 positions among `2^23`, each the value of a field element modulo `2^23`. |
+| `V1SpongeEscapes` | `v1SpongeEscapes` | choice, Quot.sound, propext |  | `49186873fe322388` | `spongeEscapes_le` at v1's sponge. |
+| `V1SqueezeDraw` | `v1SqueezeDraw` | choice, Quot.sound, propext |  | `9e6711e19cb41c2c` | `Duplex.card_squeezeEvent_le` at v1's sponge. |
+| `V1TreeStable` | `v1TreeStable` | choice, Quot.sound, propext |  | `179118b87eddb4f8` | `HashTree.SpongeTree.readWord_append_ne_le` at v1's sponge, for a tree of three children a node and digests of four elements, of any leaf width. |
+| `V1WalkDraw` | `v1WalkDraw` | choice, Quot.sound, propext |  | `73539d4db6456478` | `MultiBlock.card_walkEvent_le` at v1's sponge. |
+
 ## `tests.V1.Corollary1`
 
 | Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
@@ -644,6 +1235,17 @@ These theorems state the indicated proposition under the listed binders or recor
 | `PinnedAcceptance` | `pinned_acceptance` | choice, Quot.sound, propext |  | `6f5be7640ae32d2b` | The registered v1 bit verifier accepts exactly the parsed files that pass its checks with the v1 seed and key30.vk bytes. |
 | `SeededWitness` | `seeded_witness` | choice, Quot.sound, propext |  | `0d34dce916bc4e34` | The seeded rank-17 MSIS game requires a decoded short nonzero witness for its seed-derived matrix. |
 | `TerminalWitness` | `terminal_witness` | choice, Quot.sound, propext |  | `33236c45d0d1d3d0` | The terminal MSIS break carries a nonzero short kernel vector for the loaded matrix. |
+
+## `tests.V1.HashTree`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `HashTreeBinding` | `hashTreeBinding` | choice, Quot.sound, propext |  | `aee0190fc09c9ca7` | On a trace as in `HashTreeReads`, two paths to one position that verify against one root, with all their calls in the trace, open the same leaf. |
+| `HashTreeComplete` | `hashTreeComplete` | choice, Quot.sound, propext |  | `e1169bad32bf53ab` | Whatever answers the permutation's calls, the honest authentication path to a position of the tree's height verifies against the tree's root (`RoK.HashTree.SpongeTree.VerifiesOn`). |
+| `HashTreeExtraction` | `hashTreeExtraction` | choice, Quot.sound, propext |  | `2994af5ca49e2186` | The reader's error over a uniform permutation. |
+| `HashTreeReads` | `hashTreeReads` | choice, Quot.sound, propext |  | `9b7cb5408a856644` | The reader returns every leaf a verifying path opens. |
+| `ToyHashTreeReads` | `toyHashTreeReads` | choice, Quot.sound, propext |  | `e74ee51dbb460292` | The hypotheses of `HashTreeReads` hold on the toy tree over the permutation `toy`, given that its honest trace has no collision. |
+| `V1HashTreeExtraction` | `v1HashTreeExtraction` | choice, Quot.sound, propext |  | `dd1b9442dd172128` | `HashTreeExtraction` at v1's sponge (DR-008: rate 12 and capacity 4 over `2^64 − 59`) for a tree of three children a node and digests of four elements, of any leaf width. |
 
 ## `tests.V1.Knowledge`
 
@@ -667,6 +1269,15 @@ These theorems state the indicated proposition under the listed binders or recor
 | `TreeAboveError` | `treeAboveError` | choice, Quot.sound, propext |  | `f941147c2238f118` | The counting part of ACK21 Lemma 5 for three rounds, with a deterministic prover. |
 | `V1CapCollision` | `v1CapCollision` | choice, Quot.sound, propext |  | `7aec20819311481a` | Capacity collision bound for v1 as a function of query count and root count. |
 | `V1FiatShamirErrors` | `v1FiatShamirErrors` | choice, Quot.sound, propext |  | `c56e836454edf32b` | AFK22 Theorem 3's error multiplier at query count Q for the v1 boot and lane step. |
+
+## `tests.V1.LaneRefresh`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1LaneRefreshArithmetic` | `v1LaneRefreshArithmetic` | choice, Quot.sound, propext |  | `6e5e5ff7d44ddd7f` | The refresh's numbers at v1, for `10` children and for `9`. |
+| `V1LaneRefreshCount` | `v1LaneRefreshCount` | choice, Quot.sound, propext |  | `800c80ee95a8c7c8` | The refresh front end at v1's instance, on fixed openings: `negaCoeffRep q 64`, `negaCtTwist E 64` and `negaRingTwist q 64`, `64` coefficient slots on `ℓ₀ = 6`, `2^19` positions, `b = 2`, `ν = 2` rows with `t = 1`, `λ⃗ ∈ E^3`, `10` children at radix `3`, any extension `E` with a basis of size `2`, any sampling set `S ⊆ E` of size `q²` and any CCS of degree at most `7`. |
+| `V1LaneRefreshStepComplete` | `v1LaneRefreshStepComplete` | choice, Quot.sound, propext |  | `8b470306e97eb619` | v1's refresh step is complete for any number `K ≥ 1` of children at radix `3`. |
+| `V1LaneRefreshStepTreeSS` | `v1LaneRefreshStepTreeSS` | choice, Quot.sound, propext |  | `06ef87b383cc085a` | v1's refresh step is special sound on trees (`Protocols.laneRefresh_step_tree_extract`), for any number `K ≥ 1` of children at radix `3` and a CCS of degree at most `7` whose rows are the `2^{6 + ℓ₁}` lanes. |
 
 ## `tests.V1.LaneRun`
 
@@ -837,3 +1448,809 @@ These theorems state the indicated proposition under the listed binders or recor
 |---|---|---|---|---|---|
 | `StepHonestRun` | `stepHonestRun` | choice, Quot.sound, propext |  | `49e9aa5e2769f058` | For every range proof that is complete in the sense of `RPComplete`, with `deg f_RP,i ≤ d`, `deg f_i ≤ d` and `S ⊆ C`: for every valid accumulator `((t_0, x_0, u, β, e); w_0)` of bound `γ` and every fresh input `(t_j; w_j) ∈ Ξ_{f,n,B}`, the honest prover of `StepCompleteFor` (range proof messages `honest t_j w_j`, `F(δ)`, `G(ρ, δ, α)` and `w* = w_0 + ∑_j c_j w_j`) satisfies `StepSoundFor`'s hypothesis on the transcripts with output bound `γ + kTB`, at every path tuple and every `δ, α ∈ S`, `c ∈ S^k`. |
 | `StepSoundNonVacuous` | `stepSoundNonVacuous` | choice, Quot.sound, propext |  | `9e95b17cea95a522` | `StepSound`'s hypotheses on the toy instance with `sendRP`: some prover passes every check at every challenge of the grid. |
+
+## `tests.V1.TwoSlotCertificateFirstFail`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1CertifiedKnowledgeSoundFirstFail` | `v1CertifiedKnowledgeSoundFirstFail`, at an instance | choice, Quot.sound, propext |  | `1a787aeb9e597547` | **A bound on the share of permutations on which the extractor of variant L fails at v1, at any chain bound, with one step error a chain. |
+| `V1CertifiedKnowledgeSoundFirstFail` | `v1CertifiedKnowledgeSoundFirstFailTen`, at an instance | choice, Quot.sound, propext |  | `1a787aeb9e597547` | **A bound on the share of permutations on which the extractor of variant L fails at v1, at any chain bound, with one step error a chain. |
+| `V1CertifiedRunFirstFail` | `v1CertifiedRunFirstFail`, at an instance | choice, Quot.sound, propext |  | `16d68f85a103a03d` | **Completeness of the two-slot IVC at v1 under variant L at chains of at most `bound` certificates a kind, and a bound below `2^-54` on the share of permutations on which its extractor fails, which is not a bound on accepting a false claim: that needs also an efficient extractor and collision resistance of the fixed state and digest sponges, which are unproved.** With `children` children, `2^19` columns, the code of length `2^23`, DR-008's sponge of rate 12 and capacity 4, a challenge field `K` with coordinates `coords` of length 4 over `q = 2^64 − 59` and the trees' capacities `T`: take a block that fits with its spans from row `firstRow`, the span layouts from column 124,701 for the light kind and `firstCol` for the refresh kind, the compiled steps `v1Compilers` on them, and the final verifier at the bound `bound`. |
+| `V1CertifiedRunFirstFail` | `v1CertifiedRunFirstFailTen`, at an instance | choice, Quot.sound, propext |  | `16d68f85a103a03d` | **Completeness of the two-slot IVC at v1 under variant L at chains of at most `bound` certificates a kind, and a bound below `2^-54` on the share of permutations on which its extractor fails, which is not a bound on accepting a false claim: that needs also an efficient extractor and collision resistance of the fixed state and digest sponges, which are unproved.** With `children` children, `2^19` columns, the code of length `2^23`, DR-008's sponge of rate 12 and capacity 4, a challenge field `K` with coordinates `coords` of length 4 over `q = 2^64 − 59` and the trees' capacities `T`: take a block that fits with its spans from row `firstRow`, the span layouts from column 124,701 for the light kind and `firstCol` for the refresh kind, the compiled steps `v1Compilers` on them, and the final verifier at the bound `bound`. |
+
+## `tests.V1.TwoSlotCertificateNonVacuity`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1CertifiedRunFirstFailNonVacuous` | `v1CertifiedRunFirstFailNonVacuousNine`, at an instance | choice, Quot.sound, propext |  | `61893e3e182d723e` | **The hypotheses of `V1CertifiedRunFirstFail` hold together and its acceptance event is not empty**, with `children` children at the chain bound `bound`. |
+| `V1CertifiedRunFirstFailNonVacuous` | `v1CertifiedRunFirstFailNonVacuousTen`, at an instance | choice, Quot.sound, propext |  | `61893e3e182d723e` | **The hypotheses of `V1CertifiedRunFirstFail` hold together and its acceptance event is not empty**, with `children` children at the chain bound `bound`. |
+
+## `tests.V1.TwoSlotCertificateRun`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1CertifiedCompleteAt` | `v1CertifiedCompleteAtNine`, at an instance | choice, Quot.sound, propext |  | `083257b48293f399` | **Completeness of the final verifier of variant L at v1 for `v1Compilers`** with `children` children and `2^19` columns, on the span layouts from column 124,701 for the light kind and `firstCol` for the refresh kind, with any coordinates `coords` of the challenge field and any capacities `T`. |
+| `V1CertifiedCompleteAt` | `v1CertifiedCompleteAtTen`, at an instance | choice, Quot.sound, propext |  | `083257b48293f399` | **Completeness of the final verifier of variant L at v1 for `v1Compilers`** with `children` children and `2^19` columns, on the span layouts from column 124,701 for the light kind and `firstCol` for the refresh kind, with any coordinates `coords` of the challenge field and any capacities `T`. |
+| `V1CertifiedCompleteRun` | `v1CertifiedCompleteRunNine`, at an instance | choice, Quot.sound, propext |  | `4b9c22bc12e2f19f` | **The runs whose honest log the final verifier of variant L accepts at v1, at every chain bound**, for `v1Compilers` with `children` children on the span layouts. |
+| `V1CertifiedCompleteRun` | `v1CertifiedCompleteRunTen`, at an instance | choice, Quot.sound, propext |  | `4b9c22bc12e2f19f` | **The runs whose honest log the final verifier of variant L accepts at v1, at every chain bound**, for `v1Compilers` with `children` children on the span layouts. |
+
+## `tests.V1.TwoSlotChain`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `TwoSlotHonestAccepts` | `twoSlotHonestAccepts` | choice, Quot.sound, propext |  | `319c9e9f0a331651` | The honest prover's tree of a two-slot run is accepted at every node (the premise of `TwoSlotRunExtraction` about the transcripts), over any ring setting. |
+| `TwoSlotHonestOpens` | `twoSlotHonestOpens` | choice, Quot.sound, propext |  | `850418837866fe6a` | The opening branch of `TwoSlotRunExtraction` is reached on a run with a refresh of each slot. |
+| `TwoSlotRunExtraction` | `twoSlotRunExtraction` | choice, Quot.sound, propext |  | `e112d916c59bec3c` | Extraction backwards over a two-slot run on the lane cube, over any ring with a coefficient representation and a norm that is the largest centred coefficient. |
+| `TwoSlotRunNonVacuous` | `twoSlotRunNonVacuous` | choice, Quot.sound, propext |  | `e529a9db250ef05f` | `TwoSlotRunExtraction`'s hypotheses hold together at v1's instance at `2^19` positions, with `K = 9` children and with `K = 10`, for every key `A` of `κ` rows and `2^19` columns and every challenge set with `T = 128` and `5^64` elements: the ring `F_q[X]/(X^64 + 1)` over `q = 2^64 − 59` with its coefficients, its norm and the ring twist, `E = F_q[u]/(u² − 2)` with its basis and all `q²` of its elements as the front ends' grid, `64` coefficient slots, the twist `negaCtTwist E 64`, the layout `bitLayout`, the `6` readings at `bits₆`, `b = 2`, radix `3`, the cap `64`, `γ_max = ∑_{j < K} 3^j`, the honest bound `(K + 1 + d) · 128` as the final check's, the challenge set as the grid of `σ`, `δ`, `α_f` and `c`, `ν = 2` stacked rows with `t = 1`, a CCS of degree `7` on the lane cube with `4` matrices, a valid strategy, and a tree that the verifier accepts from the schedule's base. |
+| `V1TwoSlotNorms` | `v1TwoSlotNorms` | choice, Quot.sound, propext |  | `7f47726542d5d41f` | The two-slot run's numbers at v1, `T = 128`, `b = 2`, radix `3` and cap `64`, for `K = 9` and `K = 10` children. |
+| `V1TwoSlotRun` | `v1TwoSlotRun` | choice, Quot.sound, propext |  | `a266bf6a1a3e9430` | v1's two-slot runs on the lane cube, `TwoSlotChain.extract` at `t = 1`. |
+
+## `tests.V1.TwoSlotClosed`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1TwoSlotStepsFit` | `v1TwoSlotStepsFit` | choice, Quot.sound, propext |  | `01b555f3f7eb0fd4` | The reference block, a Poseidon2 hash chain of 150 own columns and 154 rows on `field` spans, fits both step circuits with 9 and with 10 children from `2^19` columns. |
+
+## `tests.V1.TwoSlotIVC`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1TwoSlotBounds` | `v1TwoSlotBounds`, for its parameters | choice, Quot.sound, propext |  | `fa958a6ca0963e16` | At v1 with `K` children, for any fresh and Module-SIS bounds: a running instance is in the running relation exactly when both depths are within `64` and `laneDecide` accepts each slot, under its kind's CCS and layout, at `gamma K = (3^K − 1) / 2 + (64 − d) · 128` of its depth `d`; and the final check is the same at `limit K = (K + 1) · 128 + 128 d`. |
+| `V1TwoSlotFits` | `v1TwoSlotFits` | propext |  | `a81599287713dbc2` | At `K = 9` and `K = 10` the honest bound of each depth up to `64` is inside the extraction bound, and the loosest extraction bounds are `18033` and `37716`. |
+| `V1TwoSlotOpened` | `v1TwoSlotOpened`, for its parameters | choice, Quot.sound, propext |  | `8632846ac453cc9e` | At v1 with `K` children, for the scheme with the setup seed as its commitment seed and any reading of a fold's challenge and a refresh proof's coins: the verifier whose claim carries both terminal slot witnesses accepts exactly the frames of folds that `NIFS.V` accepts in a row from the start, with a terminal state of the result that passes the final check on those witnesses; and it accepts only claims on the deterministic schedule of cap `64`. |
+| `V1TwoSlotStateHashBinds` | `v1TwoSlotStateHashBinds`, for its parameters | choice, Quot.sound, propext |  | `81455bad709610be` | At v1 with `K` children: two different inputs of the state hash, with iterations and depths below `q`, that have one hash give two different element lists with one sponge output, or two different accumulators of one slot with one digest. |
+
+## `tests.V1.TwoSlotNumbers`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `HonestRunFits` | `honestRunFits` | propext |  | `795467ddd70d032b` | An honest run fits the digit range of `9` digits and of `10`, and not of `8`: the honest bound at the cap, `(K + 1) · 128 + 128 · 64`, against `(3^K − 1) / 2`. |
+| `LoosestBound` | `loosestBound` | propext |  | `b4fcd5efcb3fc84a` | The loosest extraction bound is the digit range plus `64` expansions: `18033` at `9` digits and `37716` at `10`. |
+| `NodeNorms` | `nodeNorms` | propext |  | `a31f8475c3ba3619` | The Module-SIS norms of a two-slot run, with `γ(d) = (3^K − 1) / 2 + (64 − d) · 128`. |
+
+## `tests.V1.TwoSlotStep`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1TwoSlotLightStepComplete` | `v1TwoSlotLightStepComplete`, for its parameters | choice, Quot.sound, propext |  | `86b5d7cd5b08a38f` | At v1 with `K` children, with the light fold verifier for the light kind and any fold verifier for the refresh kind, on the span layout from column 124,701 on 41 digits a field value for the light kind: the light step circuit is complete for its layout (`StepComplete`) for every block whose rows from 118,944 end within `2^25` and whose own columns from 124,701 end within `2^{ℓz}`, with one span an own column, within the key's `2^19` elements, and that fits its spans. |
+| `V1TwoSlotLightStepSize` | `v1TwoSlotLightStepSize`, for its parameters | choice, Quot.sound, propext |  | `0a681cf2d63bad03` | At v1 with `K` children, for any seed, circuits and application: the light step circuit takes 118,864 columns and 118,936 rows from any start; its inputs take 5,828 columns; and in its assembly, after the 8 link rows and the constant and 8 public columns, a block's rows start at 118,944 and its own columns at 124,701. |
+| `V1TwoSlotLightStepSound` | `v1TwoSlotLightStepSound`, for its parameters | choice, Quot.sound, propext |  | `ac6af65af2a2ecbb` | At v1 with `K` children, with the light fold verifier for the light kind and any fold verifier for the refresh kind, under any lane layouts: the light step circuit is sound for its layout (`StepSound`) for every block whose rows from 118,944 end within `2^25`. |
+
+## `tests.V1R.AccumulationStepR`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `RAgreementTerms` | `rAgreementTerms` | choice, Quot.sound, propext |  | `7586e56a63ada22e` | The agreement terms at the unique decoding radius with the pair error `2^25 / \|K\|` of `Params.v1ReedSolomonAgreement`: `2^6` pairs in the first round, and `2^7 − 1` pairs over the seven rounds. |
+| `RFirstRoundNumbers` | `rFirstRoundNumbers` | Quot.sound, propext |  | `14a26319ee93751b` | `1 + max (ν + 1) (m + 7)` at `m = 26` is `34` for every `ν ≤ 31`, so at variant R's `ν = 25`. |
+| `RShiftBiased` | `rShiftBiased` | choice, Quot.sound, propext |  | `78033f6bc869de29` | The shift term at the unique decoding radius with the bias `(1 + 2^25/q)^t` of positions drawn as field elements: at most `2^-120` at `t = 132` and above it at `t = 131`. |
+| `RShiftHalf` | `rShiftHalf` | choice, Quot.sound, propext |  | `3d55ee03fa2d5939` | The shift term at the unique decoding radius: at most `2^-120` at `t = 132` and above it at `t = 131`. |
+| `RShiftPadding` | `rShiftPadding` | choice, Quot.sound, propext |  | `8cd83caabc1ab84d` | The evaluation claims of the second sum-check: one for the fold, `123` padding and `132` shift queries are `2^8`, and `2^7` does not hold the fold's claim and the `132` shift queries. |
+| `RStepRadii` | `rStepRadii` | choice, Quot.sound, propext |  | `0ebb30d157293843` | At `n = 2^25` and dimension `2^21` the distance is `31457281`. |
+| `RSumCheckTerms` | `rSumCheckTerms` | choice, Quot.sound, propext |  | `984ae4d2c9314ee8` | The sum-check terms: a round of the first sum-check has a bad set of density at most `34 / \|K\|`, and a round of the second `2 / \|K\|`. |
+| `RZeroCheckTerms` | `rZeroCheckTerms` | choice, Quot.sound, propext |  | `9f399177099ba039` | The zero-check terms over a field of `q^4` elements: `26 / \|K\|` for a fresh instance, `(7 + 1) / \|K\|` for the first sum-check, `8 / \|K\|` for the second, and `1 / \|K\|` for one coordinate. |
+
+## `tests.V1R.TwoSlotIvcSound`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RTwoSlotIvcSound` | `v1RTwoSlotIvcSound` | choice, Quot.sound, propext | setup | `f866ac7b6d2bb20c` | **The top soundness statement of the two-slot IVC at the v1 sizes, as a proposition**: `two_slot_ivc_sound` for every number of queries, base list, pair of step circuits, block, layouts, words, aligned map, shape, row with its inner oracle, reduction and class of adversaries. |
+
+## `tests.V1R.TwoSlotRAlignedTableGameTransfer`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RAlignedTableGameTransferGives` | `v1RAlignedTableGameTransferGives` | choice, Quot.sound, propext | setup | `fbb55ca7b2c338ff` | **What the open proposition of the table game of `rAlignedSolved` says at the deployed instance, and where it fails.** For every base list, every block that fits from row 120,278, every shape of the register, every aligned map and profile, at the canonical codes: * the register's draws fit `2^−119` at every seed; * `V1RAlignedTableGameTransfer` at an error `ε` holds if and only if `ε` is not negative, the class holds an honest family (`TableGameHonest`) and the bound holds (`TableGameSound`), and that bound is the one that `v1_aligned_final_composition` takes at these codes; * where the class holds an honest family, it holds at the error 1; * at a profile with no control it is false at every error; * at an error with a negative value it is false; * some family of provers with no tape and one restoration is printed within no profile. |
+
+## `tests.V1R.TwoSlotRApplicationComplete`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RApplicationComplete` | `v1RApplicationComplete` | choice, Quot.sound, propext |  | `322b8d7588d9aebd` | **The deployed final verifier of variant R with 9 children accepts on Poseidon2 the honest claim of every run of the application.** Take any base list and seed, at the deployed words and tags, and a block that fits with its spans from row 120,278 and column 126,071. |
+| `V1RApplicationCompleteAt` | `v1RApplicationCompleteAt`, for its parameters | choice, Quot.sound, propext |  | `b4f63a787322a779` | The statement of `V1RApplicationComplete` at a parameter list, a seed and any five tags. |
+| `V1RApplicationCompleteTen` | `v1RApplicationCompleteTen` | choice, Quot.sound, propext |  | `22eead1bfb0b9371` | **The deployed final verifier of variant R with 10 children accepts on Poseidon2 the honest claim of every run of the application.** Take any base list and seed, at the deployed words and tags, and a block that fits with its spans from row 120,278 and column 126,071. |
+| `V1RApplicationCompleteTenAt` | `v1RApplicationCompleteTenAt`, for its parameters | choice, Quot.sound, propext |  | `853a1d1b31a61ec4` | The statement of `V1RApplicationCompleteTen` at a parameter list, a seed and any five tags. |
+| `V1RApplicationPastDoubleRefresh` | `v1RApplicationPastDoubleRefresh` | choice, Quot.sound, propext |  | `cea3d0b726479e82` | **The deployed final verifier of variant R with 9 children accepts on Poseidon2 a claim past the two refresh steps in a row.** For every base list, seed, circuits and lane words, at the deployed words and tags and the reference block, there is a valid run of 4,226 steps of the reference application whose run with rests has exactly 4,292 steps, 66 of them refresh steps: 65 refreshes of the light slot and, at step 4,290, the first refresh of the refresh slot, which step 4,291 follows with a refresh of the light slot. |
+| `V1RApplicationPastDoubleRefreshAt` | `v1RApplicationPastDoubleRefreshAt`, for its parameters | choice, Quot.sound, propext |  | `fba1e6b1e4ebe9a4` | The statement of `V1RApplicationPastDoubleRefresh` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseApplicationComplete` | `v1RDirectCloseApplicationComplete` | choice, Quot.sound, propext |  | `9cecb0f77126766d` | **The ideal direct close of variant R with 9 children accepts the honest claim of every run of the application.** Take any base list and seed, at the deployed words and tags, and a block that fits the ideal circuits with its spans from row 120,278 and column 126,071. |
+| `V1RDirectCloseApplicationCompleteAt` | `v1RDirectCloseApplicationCompleteAt`, for its parameters | choice, Quot.sound, propext |  | `379c104282f8237f` | The statement of `V1RDirectCloseApplicationComplete` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseApplicationCompleteTen` | `v1RDirectCloseApplicationCompleteTen` | choice, Quot.sound, propext |  | `4d2cf3eda63435a2` | **The ideal direct close of variant R with 10 children accepts the honest claim of every run of the application.** Take any base list and seed, at the deployed words and tags, and a block that fits the ideal circuits with its spans from row 120,278 and column 126,071. |
+| `V1RDirectCloseApplicationCompleteTenAt` | `v1RDirectCloseApplicationCompleteTenAt`, for its parameters | choice, Quot.sound, propext |  | `0c223f0447f2d5f8` | The statement of `V1RDirectCloseApplicationCompleteTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseDeployedApplicationComplete` | `v1RDirectCloseDeployedApplicationComplete` | choice, Quot.sound, propext |  | `1f6c9f5f8bb8acf7` | **The clear direct close of deployed variant R with 9 children accepts on Poseidon2 the honest claim of every run of the application.** Take any base list and seed, at the deployed words and tags, and a block that fits with its spans from row 120,278 and column 126,071. |
+| `V1RDirectCloseDeployedApplicationCompleteAt` | `v1RDirectCloseDeployedApplicationCompleteAt`, for its parameters | choice, Quot.sound, propext |  | `f4308a7933a816e6` | The statement of `V1RDirectCloseDeployedApplicationComplete` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseDeployedApplicationCompleteTen` | `v1RDirectCloseDeployedApplicationCompleteTen` | choice, Quot.sound, propext |  | `1eced69214487b8e` | **The clear direct close of deployed variant R with 10 children accepts on Poseidon2 the honest claim of every run of the application.** Take any base list and seed, at the deployed words and tags, and a block that fits with its spans from row 120,278 and column 126,071. |
+| `V1RDirectCloseDeployedApplicationCompleteTenAt` | `v1RDirectCloseDeployedApplicationCompleteTenAt`, for its parameters | choice, Quot.sound, propext |  | `a5c908e92d1e5b36` | The statement of `V1RDirectCloseDeployedApplicationCompleteTen` at a parameter list, a seed and any five tags. |
+| `V1RIdealApplicationComplete` | `v1RIdealApplicationComplete` | choice, Quot.sound, propext |  | `493b7b0c568a3596` | **The ideal final verifier of variant R with 9 children accepts the honest claim of every run of the application.** Take any base list and seed, at the deployed words and tags, and a block that fits the ideal circuits with its spans from row 120,278 and column 126,071. |
+| `V1RIdealApplicationCompleteAt` | `v1RIdealApplicationCompleteAt`, for its parameters | choice, Quot.sound, propext |  | `8fd5d7afd0813ce7` | The statement of `V1RIdealApplicationComplete` at a parameter list, a seed and any five tags. |
+| `V1RIdealApplicationCompleteTen` | `v1RIdealApplicationCompleteTen` | choice, Quot.sound, propext |  | `e7cc9214f3a19c5f` | **The ideal final verifier of variant R with 10 children accepts the honest claim of every run of the application.** Take any base list and seed, at the deployed words and tags, and a block that fits the ideal circuits with its spans from row 120,278 and column 126,071. |
+| `V1RIdealApplicationCompleteTenAt` | `v1RIdealApplicationCompleteTenAt`, for its parameters | choice, Quot.sound, propext |  | `aef37e948456fd35` | The statement of `V1RIdealApplicationCompleteTen` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRApplicationRun`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RApplicationNonVacuous` | `v1RApplicationNonVacuous` | choice, Quot.sound, propext |  | `c5eda317baa0170d` | **The deployed final verifier of variant R with 9 children accepts, on Poseidon2, a run of the application that holds a rest.** For every base list, seed, circuits and lane words, at the deployed words and tags, there is a valid run of 66 steps of the reference application whose run on the schedule holds a rest: its length less its refresh steps is 66 and it has at least one refresh step. |
+| `V1RApplicationNonVacuousAt` | `v1RApplicationNonVacuousAt`, for its parameters | choice, Quot.sound, propext |  | `b460205057863076` | The statement of `V1RApplicationNonVacuous` at a parameter list, a seed and any five tags. |
+| `V1RApplicationNonVacuousTen` | `v1RApplicationNonVacuousTen` | choice, Quot.sound, propext |  | `06839e0007860302` | **The deployed final verifier of variant R with 10 children accepts, on Poseidon2, a run of the application that holds a rest.** For every base list, seed, circuits and lane words, at the deployed words and tags, there is a valid run of 66 steps of the reference application whose run on the schedule holds a rest: its length less its refresh steps is 66 and it has at least one refresh step. |
+| `V1RApplicationNonVacuousTenAt` | `v1RApplicationNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext |  | `1db86671dafd2024` | The statement of `V1RApplicationNonVacuousTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseApplicationNonVacuous` | `v1RDirectCloseApplicationNonVacuous` | choice, Quot.sound, propext |  | `9d87b1a8a47013a6` | **`V1RDirectCloseApplicationSound` is not empty on a run with a rest.** For every base list, seed, circuits and lane words, at the deployed words and tags, and every function `O` on the sponge's states, so every permutation, there is a valid run of 66 steps of the reference application whose run on the schedule holds a rest: its length less its refresh steps is 66 and it has at least one refresh step. |
+| `V1RDirectCloseApplicationNonVacuousAt` | `v1RDirectCloseApplicationNonVacuousAt`, for its parameters | choice, Quot.sound, propext |  | `0e292a7f27f228f7` | The statement of `V1RDirectCloseApplicationNonVacuous` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseApplicationNonVacuousTen` | `v1RDirectCloseApplicationNonVacuousTen` | choice, Quot.sound, propext |  | `fb87fec46b2c6b29` | **`V1RDirectCloseApplicationSoundTen` is not empty on a run with a rest.** For every base list, seed, circuits and lane words, at the deployed words and tags, and every function `O` on the sponge's states, so every permutation, there is a valid run of 66 steps of the reference application whose run on the schedule holds a rest: its length less its refresh steps is 66 and it has at least one refresh step. |
+| `V1RDirectCloseApplicationNonVacuousTenAt` | `v1RDirectCloseApplicationNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext |  | `5d6c69f88db24a15` | The statement of `V1RDirectCloseApplicationNonVacuousTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseApplicationSound` | `v1RDirectCloseApplicationSound` | choice, Quot.sound, propext |  | `87d9ce82c81abb72` | **The ideal direct close of variant R with 9 children extracts the application's own run or a collision of a fixed sponge, except on a share below `2^-54`.** Under the hypotheses of `V1RDirectCloseSound`, with a block whose rows from row 120,278 end within `2^26`, for every `ε` that bounds the share of the permutations on which the direct close accepts and the extractor returns a collision of a fixed sponge: the share on which it accepts a claim of `n` steps and the extraction is not `IsApplicationRun` is at most `rDirectError + ε`, and `rDirectError` is below `2^-54` (`V1RDirectCloseSound`). |
+| `V1RDirectCloseApplicationSoundAt` | `v1RDirectCloseApplicationSoundAt`, for its parameters | choice, Quot.sound, propext |  | `1c3ba04229989a74` | The statement of `V1RDirectCloseApplicationSound` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseApplicationSoundTen` | `v1RDirectCloseApplicationSoundTen` | choice, Quot.sound, propext |  | `06a2c3229cca2187` | **The ideal direct close of variant R with 10 children extracts the application's own run or a collision of a fixed sponge, except on a share below `2^-54`.** Under the hypotheses of `V1RDirectCloseSoundTen`, with a block whose rows from row 120,278 end within `2^26`, for every `ε` that bounds the share of the permutations on which the direct close accepts and the extractor returns a collision of a fixed sponge: the share on which it accepts a claim of `n` steps and the extraction is not `IsApplicationRun` is at most `rDirectError + ε`, and `rDirectError` is below `2^-54` (`V1RDirectCloseSoundTen`). |
+| `V1RDirectCloseApplicationSoundTenAt` | `v1RDirectCloseApplicationSoundTenAt`, for its parameters | choice, Quot.sound, propext |  | `27e372d3d62f1881` | The statement of `V1RDirectCloseApplicationSoundTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseDeployedApplicationNonVacuous` | `v1RDirectCloseDeployedApplicationNonVacuous` | choice, Quot.sound, propext |  | `9d9b247432cfd6cd` | **The clear direct close of deployed variant R with 9 children accepts, on Poseidon2, a run of the application that holds a rest**: the claim of `V1RApplicationNonVacuous` with the final proof `rProveDirectAt` of the run with its rest. |
+| `V1RDirectCloseDeployedApplicationNonVacuousAt` | `v1RDirectCloseDeployedApplicationNonVacuousAt`, for its parameters | choice, Quot.sound, propext |  | `da0c8d99a9de29df` | The statement of `V1RDirectCloseDeployedApplicationNonVacuous` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseDeployedApplicationNonVacuousTen` | `v1RDirectCloseDeployedApplicationNonVacuousTen` | choice, Quot.sound, propext |  | `4cce80f426885d93` | **The clear direct close of deployed variant R with 10 children accepts, on Poseidon2, a run of the application that holds a rest**: the claim of `V1RApplicationNonVacuousTen` with the final proof `rProveDirectAt` of the run with its rest. |
+| `V1RDirectCloseDeployedApplicationNonVacuousTenAt` | `v1RDirectCloseDeployedApplicationNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext |  | `9895e05058379f4d` | The statement of `V1RDirectCloseDeployedApplicationNonVacuousTen` at a parameter list, a seed and any five tags. |
+| `V1RIdealApplicationNonVacuousTen` | `v1RIdealApplicationNonVacuousTen` | choice, Quot.sound, propext |  | `a06739b94be55bfb` | **`V1RIdealApplicationSoundTen` is not empty on a run with a rest.** For every base list, seed, circuits and lane words, at the deployed words and tags, and every permutation `σ`, there is a valid run of 66 steps of the reference application whose run on the schedule holds a rest: its length less its refresh steps is 66 and it has at least one refresh step. |
+| `V1RIdealApplicationNonVacuousTenAt` | `v1RIdealApplicationNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext |  | `7e8b25a1764b2c56` | The statement of `V1RIdealApplicationNonVacuousTen` at a parameter list, a seed and any five tags. |
+| `V1RIdealApplicationSoundTen` | `v1RIdealApplicationSoundTen` | choice, Quot.sound, propext |  | `a43821ed1c09103b` | **The ideal scheme of variant R with 10 children extracts the application's own run or a collision of a fixed sponge, except on a share below `2^-54`.** Under the hypotheses of `V1RIdealSoundTen`, with a block whose rows from row 120,278 end within `2^26`, for every `ε` that bounds the share of the permutations on which the verifier accepts and the extractor returns a collision of a fixed sponge: the share on which the verifier accepts a claim of `n` steps and the extraction is not `IsApplicationRun` is at most `rIdealError + ε`, and `rIdealError` is below `2^-54` (`V1RIdealSoundTen`). |
+| `V1RIdealApplicationSoundTenAt` | `v1RIdealApplicationSoundTenAt`, for its parameters | choice, Quot.sound, propext |  | `69bc889840f01c80` | The statement of `V1RIdealApplicationSoundTen` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRCommitLower`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RCommitLower` | `v1RCommitLower` | choice, Quot.sound, propext |  | `f395a95db2d7020d` | **A computation of `k` commitments of variant R makes at least `k n` calls** when the words have `n` rows each and all the rows differ in their first 12 elements, in the fresh tree and in an accumulator's tree, at the certificate tags of the parameter words. |
+| `V1RCommitLowerAll` | `v1RCommitLowerAll` | choice, Quot.sound, propext |  | `07ed4127d9479243` | **A computation of `k` commitments of variant R makes every call of every row's hash and one call for every node above a row**: at least `k (6 n + N)` calls in the fresh tree and `k (n + N)` in an accumulator's, with `N = Σ_{l < 16} ⌈n / 3^(l+1)⌉`, when the words have `n ≤ 3^16` rows each, all the rows differ in their first 12 elements and from the zero row there, and `k ≤ 2^200`, at the certificate tags of the parameter words. |
+| `V1RCommitLowerAllMet` | `v1RCommitLowerAllMet` | choice, Quot.sound, propext |  | `db58812af18a8b4a` | **The hypotheses of `V1RCommitLowerAll` hold together for some words**: for every `k ≤ 2^63` and every `n ≤ 3^16` there are `k` words of `n` rows of the fresh tree, and `k` of an accumulator's tree, whose rows all differ in their first 12 elements and differ there from the zero row. |
+| `V1RCommitLowerAllMetAt` | `v1RCommitLowerAllMetAt`, for its parameters | choice, Quot.sound, propext |  | `1dd428e9914d82b1` | The statement of `V1RCommitLowerAllMet` at five tags. |
+| `V1RCommitTight` | `v1RCommitTight` | choice, Quot.sound, propext |  | `ec9d2857fe8b3e4d` | **The bound of `V1RCommitLowerAll` is met at `3^16` rows**: for every `k ≤ 2^63` there are `k` words of `3^16` rows of the fresh tree whose commitments are computed within `k · 279,803,686` calls and within no fewer, and `k` words of an accumulator's tree whose commitments are computed within `k · 64,570,081` calls and within no fewer, at the certificate tags of the parameter words. |
+| `V1RCommitZero` | `v1RCommitZero` | choice, Quot.sound, propext |  | `da405e6688c28d83` | **The commitment to the zero word of variant R is computed within 22 calls in the fresh tree and 17 in an accumulator's tree**, whatever the word's length: one leaf hash and one node hash a level. |
+| `V1RCommitZeroAt` | `v1RCommitZeroAt`, for its parameters | choice, Quot.sound, propext |  | `864d44a2c6bde478` | The statement of `V1RCommitZero` at five tags. |
+
+## `tests.V1R.TwoSlotRDirectCloseAccCubed`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseAccCubed` | `v1RDirectCloseAccCubed` | choice, Quot.sound, propext | Akita, setup | `6d98e45dc3a1a407` | **The second game on the constructed setup past the first refresh, with 9 children**: `RDirectCloseAccCubed` at the deployed words and tags. |
+| `V1RDirectCloseAccCubedTen` | `v1RDirectCloseAccCubedTen` | choice, Quot.sound, propext | Akita, setup | `3ee17340269e5069` | **The same with 10 children.** |
+
+## `tests.V1R.TwoSlotRDirectCloseAccEvery`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseAccEvery` | `v1RDirectCloseAccEvery` | choice, Quot.sound, propext |  | `f27f17c9bd1e759d` | **Every prover past the first refresh, with the terms on Poseidon2 named, with 9 children.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`, the setup `rAccSetup` at those circuits' side gadgets, and a block whose rows from row 120,278 end within `2^26`: `RDirectCloseAccEveryFor` at the ideal layouts. |
+| `V1RDirectCloseAccEveryAt` | `v1RDirectCloseAccEveryAt`, for its parameters | choice, Quot.sound, propext |  | `3886824f0b5f2843` | The statement of `V1RDirectCloseAccEvery` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseAccEveryHonest` | `v1RDirectCloseAccEveryHonest` | choice, Quot.sound, propext |  | `89a5c5d02a307873` | **The bound for every prover and an honest prover that the game accepts, at one experiment and one instance, with 9 children.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`, the setup `rAccSetup` at those circuits' side gadgets, a block that fits the light circuit with its spans from row 120,278 and column 126,071, a run on the schedule of `1 ≤ n < q` steps, whose refresh steps rest, a shape of the register that hosts the run's accumulators and a bound that is at least each kind's number of refresh folds: * `RDirectCloseAccEveryFor` holds at the ideal layouts on those span layouts: the bound for every state-restoration prover of the game without the list; * `HonestProverCertified`: some prover of that same game, with 72 restorations and `m + 2 · 73 ≤ 2^64` for its `m` queries, is accepted with valid certificates (`CoinCertified`) with probability 1 on Poseidon2, for the claim of the run, whose final proof holds the accumulators of a run past its first refresh. |
+| `V1RDirectCloseAccEveryHonestAt` | `v1RDirectCloseAccEveryHonestAt`, for its parameters | choice, Quot.sound, propext |  | `7a0bc0c2090b3d35` | The statement of `V1RDirectCloseAccEveryHonest` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseAccEveryHonestTen` | `v1RDirectCloseAccEveryHonestTen` | choice, Quot.sound, propext |  | `1c2aa92a8275a4ee` | **The same with 10 children**, for a block that fits the light circuit from row 120,278 and column 126,071. |
+| `V1RDirectCloseAccEveryHonestTenAt` | `v1RDirectCloseAccEveryHonestTenAt`, for its parameters | choice, Quot.sound, propext |  | `117543b48d76b423` | The statement of `V1RDirectCloseAccEveryHonestTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseAccEveryTen` | `v1RDirectCloseAccEveryTen` | choice, Quot.sound, propext |  | `0c22f5aa846aabd8` | **The same with 10 children**, for a block whose rows from row 120,278 end within `2^26`. |
+| `V1RDirectCloseAccEveryTenAt` | `v1RDirectCloseAccEveryTenAt`, for its parameters | choice, Quot.sound, propext |  | `7ee61083b0dd3ee2` | The statement of `V1RDirectCloseAccEveryTen` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRDirectCloseAccHonest`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseAccSetupComplete` | `v1RDirectCloseAccSetupComplete` | choice, Quot.sound, propext |  | `519d872c912df125` | **The game on the constructed setup past the first refresh accepts what the clear final verifier accepts, with 9 children**: `RDirectCloseAccSetupComplete` at the deployed words and tags, at every shape, on Poseidon2. |
+| `V1RDirectCloseAccSetupCompleteTen` | `v1RDirectCloseAccSetupCompleteTen` | choice, Quot.sound, propext |  | `effd1d4d5c9ee301` | **The same with 10 children.** |
+| `V1RDirectCloseAccSetupHonest` | `v1RDirectCloseAccSetupHonest` | choice, Quot.sound, propext |  | `013298ef5c092fa8` | **The game on the constructed setup past the first refresh accepts the honest prover of a run, with 9 children, on Poseidon2.** The step circuits are the deployed ones of `V1RDirectCloseComplete`. |
+| `V1RDirectCloseAccSetupHonestAt` | `v1RDirectCloseAccSetupHonestAt`, for its parameters | choice, Quot.sound, propext |  | `158a992d627a4e23` | The statement of `V1RDirectCloseAccSetupHonest` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseAccSetupHonestTen` | `v1RDirectCloseAccSetupHonestTen` | choice, Quot.sound, propext |  | `3e5f84ecb87f3f3a` | **The same with 10 children**, for a block that fits from row 120,278 and column 126,071. |
+| `V1RDirectCloseAccSetupHonestTenAt` | `v1RDirectCloseAccSetupHonestTenAt`, for its parameters | choice, Quot.sound, propext |  | `501774901fac4a58` | The statement of `V1RDirectCloseAccSetupHonestTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseAccSetupNonVacuous` | `v1RDirectCloseAccSetupNonVacuous` | choice, Quot.sound, propext |  | `053ea93af65e9520` | **The register past the first refresh is cleared, and the game's verifier accepts**: `V1RDirectCloseAccSetupHonest` is not empty. |
+| `V1RDirectCloseAccSetupNonVacuousAt` | `v1RDirectCloseAccSetupNonVacuousAt`, for its parameters | choice, Quot.sound, propext |  | `5bacdb4545026d60` | The statement of `V1RDirectCloseAccSetupNonVacuous` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseAccSetupNonVacuousTen` | `v1RDirectCloseAccSetupNonVacuousTen` | choice, Quot.sound, propext |  | `b1f0b095246af8a9` | **The same with 10 children.** |
+| `V1RDirectCloseAccSetupNonVacuousTenAt` | `v1RDirectCloseAccSetupNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext |  | `df11005f63735955` | The statement of `V1RDirectCloseAccSetupNonVacuousTen` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRDirectCloseAccLogged`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseAccLoggedHonest` | `v1RDirectCloseAccLoggedHonest` | choice, Quot.sound, propext |  | `efae41b1060052d4` | **The honest experiment past the first refresh is a run with legal positions that the game accepts, with 9 children**: `RDirectCloseAccLoggedHonest` at the deployed words and tags. |
+| `V1RDirectCloseAccLoggedHonestTen` | `v1RDirectCloseAccLoggedHonestTen` | choice, Quot.sound, propext |  | `c1b32e13fb44dd18` | **The same with 10 children.** |
+| `V1RDirectCloseAccLoggedHonestWithin` | `v1RDirectCloseAccLoggedHonestWithin` | choice, Quot.sound, propext |  | `a8c40bf333d6388a` | **The honest experiment past the first refresh is a run with legal positions and 72 restorations that the game accepts, with 9 children**: `RDirectCloseAccLoggedHonestWithin` at the deployed words and tags. |
+| `V1RDirectCloseAccLoggedHonestWithinTen` | `v1RDirectCloseAccLoggedHonestWithinTen` | choice, Quot.sound, propext |  | `cf0e5a050939744b` | **The same with 10 children.** |
+
+## `tests.V1R.TwoSlotRDirectCloseAccOpen`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseAccSeededPremises` | `v1RDirectCloseAccSeededPremises` | choice, Quot.sound, propext |  | `cb887af8de61d1a8` | **The seed is in every tag of the family of variant R at v1.** For every base list, number of children, circuits, block, side gadgets, layouts and lane words, at every seed and kind: the instance's parameter words are the base list and then the seed's bytes; the four tree tags of the kind's certificates are `rTreeTags` of those words, each `certRoot` of its role; and the kind's spot-check decider starts from `directCloseRoot` of those words. |
+
+## `tests.V1R.TwoSlotRDirectCloseAccSetup`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseAccSetup` | `v1RDirectCloseAccSetup` | choice, Quot.sound, propext | Akita | `e0a71c8502b61e06` | **The game with drawn positions on the constructed setup, past the first refresh, with 9 children**: `RDirectCloseAccSetup` at the deployed words and tags. |
+| `V1RDirectCloseAccSetupAnchored` | `v1RDirectCloseAccSetupAnchored` | choice, Quot.sound, propext | legal run | `5afa4d1ae065c99c` | **The word is anchored on the constructed setup past the first refresh, on Poseidon2, for runs with legal positions, with 9 children**: `RDirectCloseAccAnchored` at the deployed words and tags. |
+| `V1RDirectCloseAccSetupAnchoredTen` | `v1RDirectCloseAccSetupAnchoredTen` | choice, Quot.sound, propext | legal run | `137c74ebb3b30eb1` | **The same with 10 children.** |
+| `V1RDirectCloseAccSetupDeployed` | `v1RDirectCloseAccSetupDeployed` | choice, Quot.sound, propext | Akita, open `two_slot_direct_close_transfer` | `d91afb4f52fa9761` | **The deployed step circuits with the game with drawn positions on the constructed setup, under two named hypotheses**, for a run past its first refresh. |
+| `V1RDirectCloseAccSetupExists` | `v1RDirectCloseAccSetupExists` | choice, Quot.sound, propext |  | `7531bfc4b497c842` | **The type of setups of the game with drawn positions has a member at the deployed seeded instance on Poseidon2 that opens to every statement and first table, a statement with no binding content**, since a member whose main message type is empty has every property asked here and binds nothing: `binds`, `bundle_end` and `Lossless` quantify over main messages. |
+| `V1RDirectCloseAccSetupExistsOne` | `v1RDirectCloseAccSetupExistsOne` | choice, Quot.sound, propext |  | `8fb9e729083b2c0e` | **The same for the light kind's accumulator alone, with no binding content either**: the type of setups has a member with those sizes that opens to every statement and first table with no accumulator of the refresh kind, and a member with an empty main message type has those properties as well. |
+| `V1RDirectCloseAccSetupSeeded` | `v1RDirectCloseAccSetupSeeded` | choice, Quot.sound, propext |  | `8acc998e44cb711a` | The setup past the first refresh at the seeded instance with 9 children, as the named setup `rAccSetup`: its first and main messages, its opening, declared word and table, its sizes, `Fits (1 / 2 ^ 119)` and `Lossless`. |
+| `V1RDirectCloseAccSetupTen` | `v1RDirectCloseAccSetupTen` | choice, Quot.sound, propext | Akita | `db9b4ebc9fe126fa` | **The same with 10 children.** |
+| `V1RDirectCloseAnchoredExtraction` | `v1RDirectCloseAnchoredExtraction` | choice, Quot.sound, propext |  | `8a8996af580bb0cb` | **The extraction half for a run past its first refresh, over a uniform permutation, with 9 children.** At the deployed words and tags and the ideal step circuits of `V1RDirectCloseSound`, for a block whose rows from row 120,278 end within `2^26`: `RDirectCloseAnchoredExtractionFor` at the ideal layouts. |
+| `V1RDirectCloseAnchoredExtractionAt` | `v1RDirectCloseAnchoredExtractionAt`, for its parameters | choice, Quot.sound, propext |  | `cbf2ea2340283942` | The statement of `V1RDirectCloseAnchoredExtraction` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseAnchoredExtractionTen` | `v1RDirectCloseAnchoredExtractionTen` | choice, Quot.sound, propext |  | `0fa3919fd32d82af` | **The same with 10 children**, for a block whose rows from row 120,278 end within `2^26`. |
+| `V1RDirectCloseAnchoredExtractionTenAt` | `v1RDirectCloseAnchoredExtractionTenAt`, for its parameters | choice, Quot.sound, propext |  | `a305952345df98b2` | The statement of `V1RDirectCloseAnchoredExtractionTen` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRDirectCloseAlignedFreeEvery`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `RAlignedFreeEveryAt` | `rAlignedFreeEveryAt_nine`, for its parameters | choice, Quot.sound, propext | setup | `163e68f3c3d96d8e` | The statement of `V1RDirectCloseAlignedFreeEvery` on one map, at a parameter list, a seed and any five tags, for the shapes that the map hosts, at `children` children with the ideal layouts of those children. |
+| `RAlignedFreeEveryAt` | `rAlignedFreeEveryAt_ten`, for its parameters | choice, Quot.sound, propext | setup | `163e68f3c3d96d8e` | The statement of `V1RDirectCloseAlignedFreeEvery` on one map, at a parameter list, a seed and any five tags, for the shapes that the map hosts, at `children` children with the ideal layouts of those children. |
+| `V1RAlignedFreeEveryHonestAt` | `v1RAlignedFreeEveryHonestAt`, for its parameters | choice, Quot.sound, propext | setup | `9030acac85bc4f86` | The statement of `V1RDirectCloseAlignedFreeEveryHonest` on one map, at a parameter list, a seed and any five tags, for a block within the map's bound `nineRows`. |
+| `V1RAlignedFreeEveryHonestTenAt` | `v1RAlignedFreeEveryHonestTenAt`, for its parameters | choice, Quot.sound, propext | setup | `ea4109ff73cbe7bc` | The statement of `V1RDirectCloseAlignedFreeEveryHonestTen` on one map, at a parameter list, a seed and any five tags, for a block within the map's bound `tenRows`. |
+| `V1RDirectCloseAlignedFreeEvery` | `v1RDirectCloseAlignedFreeEvery` | choice, Quot.sound, propext | setup | `693a53d2dc0af3db` | **Every prover of the game on any first table of the aligned blocks, on each aligned map, with the terms on Poseidon2 named, with 9 children.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`, the register `rAlignedFreeSolved` at those circuits' side gadgets with any weights, whose game is `Solved.freeGame` of `rAlignedSolved` on `rAlignedFree`, and a block whose rows from row 120,278 end within `2^26`: `RAlignedFreeEveryFor` at the ideal layouts, on each of the three maps, at every shape that the map hosts. |
+| `V1RDirectCloseAlignedFreeEveryHonest` | `v1RDirectCloseAlignedFreeEveryHonest` | choice, Quot.sound, propext | setup | `f7fb98e398e625e1` | **The bound for every prover and an honest prover that the game accepts, at one experiment and one instance, with 9 children, on each aligned map, for the game on any first table.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`, the register `rAlignedFreeSolved` at those circuits' side gadgets with the weights `rAlignedCube` and `rAlignedTowerCube`, a block that fits the light circuit with its spans from row 120,278 and column 126,071 and has at most `nineRows` rows whose seventh form is written, a run on the schedule of `1 ≤ n < q` steps, a shape that the map hosts and that hosts the run's accumulators, and a bound that is at least each kind's number of refresh folds: * `RAlignedFreeEveryFor` holds at the ideal layouts on those span layouts: the bound for every state-restoration prover of the register's game without the list; * `AlignedFreeHonestProverCertified`: some prover of that same game, with 72 restorations and `m + 2 · 73 ≤ 2^64` for its `m` queries, is accepted with valid certificates (`CoinCertified`) with probability 1 on Poseidon2, for the claim of the run, whose final proof holds the accumulators of a run past its first refresh. |
+| `V1RDirectCloseAlignedFreeEveryHonestTen` | `v1RDirectCloseAlignedFreeEveryHonestTen` | choice, Quot.sound, propext | setup | `ece2cd275ba90fb0` | **The same with 10 children**, for a block within the map's bound `tenRows`. |
+| `V1RDirectCloseAlignedFreeEveryTen` | `v1RDirectCloseAlignedFreeEveryTen` | choice, Quot.sound, propext | setup | `3583bc0d95ecae10` | **The same with 10 children.** |
+
+## `tests.V1R.TwoSlotRDirectCloseAlignedFreeHonest`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RAlignedFreeHonestAt` | `v1RAlignedFreeHonestAt`, for its parameters | choice, Quot.sound, propext | setup | `df3062b2bf6dd628` | The statement of `V1RDirectCloseAlignedFreeHonest` on one map, at a parameter list, a seed and any five tags, for a block within the map's bound `nineRows`. |
+| `V1RAlignedFreeHonestTenAt` | `v1RAlignedFreeHonestTenAt`, for its parameters | choice, Quot.sound, propext | setup | `68eb605ea7d0d1a9` | The statement of `V1RDirectCloseAlignedFreeHonestTen` on one map, at a parameter list, a seed and any five tags, for a block within the map's bound `tenRows`. |
+| `V1RAlignedFreeNonVacuousAt` | `v1RAlignedFreeNonVacuousAt`, for its parameters | choice, Quot.sound, propext | setup | `5669fa404324d499` | The statement of `V1RDirectCloseAlignedFreeNonVacuous` on one map. |
+| `V1RAlignedFreeNonVacuousTenAt` | `v1RAlignedFreeNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext | setup | `b502af7d09afc9a4` | The statement of `V1RDirectCloseAlignedFreeNonVacuousTen` on one map. |
+| `V1RDirectCloseAlignedFreeHonest` | `v1RDirectCloseAlignedFreeHonest` | choice, Quot.sound, propext | setup | `2d5f9250f81b89c6` | **The game whose first committed table is any table of the map's aligned blocks accepts the honest prover of a run, on each aligned map, with 9 children, on Poseidon2.** The step circuits are the deployed ones. |
+| `V1RDirectCloseAlignedFreeHonestTen` | `v1RDirectCloseAlignedFreeHonestTen` | choice, Quot.sound, propext | setup | `f811b8bbeb8783fe` | **The same with 10 children**, for a block with at most `tenRows` rows whose seventh form is written: 412,111, 898,407 and 1,384,703. |
+| `V1RDirectCloseAlignedFreeNonVacuous` | `v1RDirectCloseAlignedFreeNonVacuous` | choice, Quot.sound, propext | setup | `02ec4e7534e02516` | **`V1RDirectCloseAlignedFreeHonest` is not empty**: on each map the reference block fits and is within the map's bound, and for every `1 ≤ n < q` there are an initial state and witnesses of a run on the schedule of `n` steps of the reference application `chainApp` that the game accepts at every shape that the map hosts and that hosts the run's accumulators, with any content of the cells that are not read. |
+| `V1RDirectCloseAlignedFreeNonVacuousTen` | `v1RDirectCloseAlignedFreeNonVacuousTen` | choice, Quot.sound, propext | setup | `02a2f77b81e52605` | **The same with 10 children.** |
+
+## `tests.V1R.TwoSlotRDirectCloseAlignedFreeIdeal`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `RAlignedFreeIdealLaneAt` | `rAlignedFreeIdealLaneAt_nine`, for its parameters | choice, Quot.sound, propext | setup | `b9e32cec4fc4d559` | The statement of `V1RDirectCloseAlignedFreeIdealLane` on one map, at a parameter list, a seed and any five tags, for the shapes that the map hosts, at `children` children with the ideal layouts of those children. |
+| `RAlignedFreeIdealLaneAt` | `rAlignedFreeIdealLaneAt_ten`, for its parameters | choice, Quot.sound, propext | setup | `b9e32cec4fc4d559` | The statement of `V1RDirectCloseAlignedFreeIdealLane` on one map, at a parameter list, a seed and any five tags, for the shapes that the map hosts, at `children` children with the ideal layouts of those children. |
+| `V1RAlignedFreeIdealLaneHonestAt` | `v1RAlignedFreeIdealLaneHonestAt`, for its parameters | choice, Quot.sound, propext | setup | `0cc047b70b4c8efc` | The statement of `V1RDirectCloseAlignedFreeIdealLaneHonest` on one map, at a parameter list, a seed and any five tags, for a block within the map's bound `nineRows`. |
+| `V1RAlignedFreeIdealLaneHonestTenAt` | `v1RAlignedFreeIdealLaneHonestTenAt`, for its parameters | choice, Quot.sound, propext | setup | `79f0e5ad95d1be83` | The statement of `V1RDirectCloseAlignedFreeIdealLaneHonestTen` on one map, at a parameter list, a seed and any five tags, for a block within the map's bound `tenRows`. |
+| `V1RDirectCloseAlignedFreeIdealLane` | `v1RDirectCloseAlignedFreeIdealLane` | choice, Quot.sound, propext | setup | `b46b6febbf9f7470` | **Knowledge soundness, or a collision of the fixed sponges, of the game of the reduced register with the ideal lane, past the first refresh, for every prover, over a uniform permutation, with 9 children: the extractor returns neither with probability at most `n / 2^119 + rCoinError`, below `2^−53`.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`, the register `rAlignedFreeSolvedIdeal` at those circuits' side gadgets with any weights, and a block whose rows from row 120,278 end within `2^26`: `RAlignedFreeIdealLaneKnowledgeFor` at the ideal layouts, on each of the three maps, at every shape that the map hosts. |
+| `V1RDirectCloseAlignedFreeIdealLaneHonest` | `v1RDirectCloseAlignedFreeIdealLaneHonest` | choice, Quot.sound, propext | setup | `2d399f0049f53f64` | **Knowledge soundness or a collision for every prover, and an honest prover that the game accepts on every permutation, at one game and one instance, with 9 children, on each aligned map, for the game on any first table.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`, the register `rAlignedFreeSolvedIdeal` at those circuits' side gadgets with the weights `rAlignedCube` and `rAlignedTowerCube`, a block that fits the light circuit with its spans from row 120,278 and column 126,071 and has at most `nineRows` rows whose seventh form is written, a run on the schedule of `1 ≤ n < q` steps, a shape that the map hosts and that hosts the run's accumulators, and a bound that is at least each kind's number of refresh folds: * `RAlignedFreeIdealLaneKnowledgeFor` holds at the ideal layouts on those span layouts: the bound for every state-restoration prover of the register's game, over a uniform permutation; * `AlignedFreeIdealLaneHonestCertified`: for every permutation `σ`, some prover of that same game, with 72 restorations and `m + 2 · 73 ≤ 2^64` for its `m` queries, is accepted with valid certificates (`IdealLaneCertified`) with probability 1 on `σ`, for the claim of the run, whose final proof holds the accumulators of a run past its first refresh. |
+| `V1RDirectCloseAlignedFreeIdealLaneHonestTen` | `v1RDirectCloseAlignedFreeIdealLaneHonestTen` | choice, Quot.sound, propext | setup | `c12c3f986f1c5eba` | **The same with 10 children**, for a block within the map's bound `tenRows`. |
+| `V1RDirectCloseAlignedFreeIdealLaneTen` | `v1RDirectCloseAlignedFreeIdealLaneTen` | choice, Quot.sound, propext | setup | `eb5ce55edca4cf5d` | **The same with 10 children**, on the same three maps. |
+
+## `tests.V1R.TwoSlotRDirectCloseAlignedFreeWitness`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RAlignedFreeIdealLaneWitnessAt` | `v1RAlignedFreeIdealLaneWitnessAt`, for its parameters | choice, Quot.sound, propext | setup | `cf68026d10b14a17` | The statement of `V1RDirectCloseAlignedFreeIdealLaneWitness` on one map, at a parameter list, a seed and any five tags, for a block within the map's bound `nineRows`. |
+| `V1RAlignedFreeIdealLaneWitnessTenAt` | `v1RAlignedFreeIdealLaneWitnessTenAt`, for its parameters | choice, Quot.sound, propext | setup | `bb56e02234018bcd` | The statement of `V1RDirectCloseAlignedFreeIdealLaneWitnessTen` on one map, at a parameter list, a seed and any five tags, for a block within the map's bound `tenRows`. |
+| `V1RDirectCloseAlignedFreeIdealLaneWitness` | `v1RDirectCloseAlignedFreeIdealLaneWitness` | choice, Quot.sound, propext | setup | `ce6ed77c43102716` | **The knowledge bound of the game on any first table with the ideal lane has a prover of which it says something, with 9 children, on each aligned map: one honest prover accepted with probability 1 over the uniform permutation, on which the extractor succeeds with probability above `1 − 2^−53`.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`, the register `rAlignedFreeSolvedIdeal` at those circuits' side gadgets with the weights `rAlignedCube` and `rAlignedTowerCube`, a block that fits the light circuit with its spans from row 120,278 and column 126,071 and has at most `nineRows` rows whose seventh form is written, a run on the schedule of `1 ≤ n ≤ 2^27` steps, a shape that the map hosts and that hosts the run's accumulators, and a bound between each kind's number of refresh folds and `2^49`: `RAlignedFreeIdealLaneWitnessFor` at the ideal layouts, on each of the three maps. |
+| `V1RDirectCloseAlignedFreeIdealLaneWitnessTen` | `v1RDirectCloseAlignedFreeIdealLaneWitnessTen` | choice, Quot.sound, propext | setup | `44f239cb73a38b11` | **The same with 10 children**, for a block within the map's bound `tenRows`. |
+
+## `tests.V1R.TwoSlotRDirectCloseAlignedGroupsHonest`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RAlignedGroupsWitness` | `v1RAlignedGroupsWitness` | choice, Quot.sound, propext | setup | `6235ab05a0a73a9d` | **The game on two committed tables accepts runs with the accumulators of each map, at the deployed instance with 9 children.** * On the map with one aligned block of `2^26` cells and on the map with two aligned blocks of `2^25`, at the shape of both accumulators: runs of every number of steps `1 ≤ n < q`. |
+
+## `tests.V1R.TwoSlotRDirectCloseAlignedHonest`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseAlignedHonest` | `v1RDirectCloseAlignedHonest` | choice, Quot.sound, propext | setup | `c663a17db9167ee1` | **The game of the register on each aligned map accepts the honest prover of a run, with 9 children, on Poseidon2.** The step circuits are the deployed ones. |
+| `V1RDirectCloseAlignedHonestTen` | `v1RDirectCloseAlignedHonestTen` | choice, Quot.sound, propext | setup | `49c95ea3b7e942c5` | **The same with 10 children**, for a block with at most 412,111, 898,407 and 1,384,703 rows whose seventh form is written. |
+| `V1RDirectCloseAlignedNonVacuous` | `v1RDirectCloseAlignedNonVacuous` | choice, Quot.sound, propext | setup | `e983e271d8a19213` | **The register is cleared on each aligned map, and the game's verifier accepts**: `V1RDirectCloseAlignedHonest` is not empty. |
+| `V1RDirectCloseAlignedNonVacuousTen` | `v1RDirectCloseAlignedNonVacuousTen` | choice, Quot.sound, propext | setup | `607cf1be3e485f52` | **The same with 10 children.** |
+
+## `tests.V1R.TwoSlotRDirectCloseAlignedSolved`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseAlignedSolved` | `v1RDirectCloseAlignedSolved` | choice, Quot.sound, propext | Akita, setup | `e47e875fb05e78b2` | **The game of the register with every reduction of its message on each aligned map, with 9 children**: `RAlignedSolvedAt` at the deployed words and tags, * on the map with one aligned block of `2^26` cells from `160 · 2^21`, at every shape; * on the map with two aligned blocks of `2^25` cells from `144 · 2^21`, at every shape; * on the map with one aligned block of `2^25` cells from `144 · 2^21`, at a shape with one accumulator. |
+| `V1RDirectCloseAlignedSolvedTen` | `v1RDirectCloseAlignedSolvedTen` | choice, Quot.sound, propext | Akita, setup | `62ca77b9f623d68c` | **The same with 10 children.** |
+
+## `tests.V1R.TwoSlotRDirectCloseAlignedSolvedEvery`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseAlignedSolvedEvery` | `v1RDirectCloseAlignedSolvedEvery` | choice, Quot.sound, propext | setup | `cc8a036d7795a5c8` | **Every prover of the game of `rAlignedSolved` on each aligned map, with the terms on Poseidon2 named, with 9 children.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`, the register `rAlignedSolved` at those circuits' side gadgets with any weights, and a block whose rows from row 120,278 end within `2^26`: `RAlignedSolvedEveryFor` at the ideal layouts, * on the map with one aligned block of `2^26` cells from `160 · 2^21`, at every shape; * on the map with two aligned blocks of `2^25` cells from `144 · 2^21`, at every shape; * on the map with one aligned block of `2^25` cells from `144 · 2^21`, at a shape with one accumulator. |
+| `V1RDirectCloseAlignedSolvedEveryHonest` | `v1RDirectCloseAlignedSolvedEveryHonest` | choice, Quot.sound, propext | setup | `23e4f8328602d950` | **The bound for every prover and an honest prover that the game accepts, at one experiment and one instance, with 9 children, on each aligned map.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`, the register `rAlignedSolved` at those circuits' side gadgets with the weights `rAlignedCube` and `rAlignedTowerCube`, a block that fits the light circuit with its spans from row 120,278 and column 126,071, a run on the schedule of `1 ≤ n < q` steps, a shape of the register that the map allows and that hosts the run's accumulators, and a bound that is at least each kind's number of refresh folds: * `RAlignedSolvedEveryFor` holds at the ideal layouts on those span layouts: the bound for every state-restoration prover of the register's game without the list; * `AlignedHonestProverCertified`: some prover of that same game, with 72 restorations and `m + 2 · 73 ≤ 2^64` for its `m` queries, is accepted with valid certificates (`CoinCertified`) with probability 1 on Poseidon2, for the claim of the run, whose final proof holds the accumulators of a run past its first refresh. |
+| `V1RDirectCloseAlignedSolvedEveryHonestTen` | `v1RDirectCloseAlignedSolvedEveryHonestTen` | choice, Quot.sound, propext | setup | `6ad6d4da593057fe` | **The same with 10 children**, for a block with at most 412,111, 898,407 and 1,384,703 rows whose seventh form is written. |
+| `V1RDirectCloseAlignedSolvedEveryTen` | `v1RDirectCloseAlignedSolvedEveryTen` | choice, Quot.sound, propext | setup | `fa675856d7dc3e81` | **The same with 10 children.** |
+
+## `tests.V1R.TwoSlotRDirectCloseAlignedSolvedHonest`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseAlignedSolvedHonest` | `v1RDirectCloseAlignedSolvedHonest` | choice, Quot.sound, propext | setup | `6a309394b1adb939` | **The game of `rAlignedSolved` on each aligned map accepts the honest prover of a run, with 9 children, on Poseidon2.** The step circuits are the deployed ones. |
+| `V1RDirectCloseAlignedSolvedHonestTen` | `v1RDirectCloseAlignedSolvedHonestTen` | choice, Quot.sound, propext | setup | `421c2f1d0151ca4b` | **The same with 10 children**, for a block with at most 412,111, 898,407 and 1,384,703 rows whose seventh form is written. |
+| `V1RDirectCloseAlignedSolvedNonVacuous` | `v1RDirectCloseAlignedSolvedNonVacuous` | choice, Quot.sound, propext | setup | `fa24719dd4864578` | **The register is cleared on each aligned map, and the game's verifier accepts**: `V1RDirectCloseAlignedSolvedHonest` is not empty. |
+| `V1RDirectCloseAlignedSolvedNonVacuousTen` | `v1RDirectCloseAlignedSolvedNonVacuousTen` | choice, Quot.sound, propext | setup | `de8609dd6ab37397` | **The same with 10 children.** |
+
+## `tests.V1R.TwoSlotRDirectCloseAlignedSolvedIdeal`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseAlignedSolvedIdealLane` | `v1RDirectCloseAlignedSolvedIdealLane` | choice, Quot.sound, propext | setup | `9bde123da7a150a1` | **Knowledge soundness, or a collision of the fixed sponges, of the game of the reduced register with the ideal lane, past the first refresh, for every prover, over a uniform permutation, with 9 children: the extractor returns neither with probability at most `n / 2^119 + rCoinError`, below `2^−53`.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`, the register `rAlignedSolvedIdeal` at those circuits' side gadgets with any weights, and a block whose rows from row 120,278 end within `2^26`: `RAlignedSolvedIdealLaneKnowledgeFor` at the ideal layouts, * on the map with one aligned block of `2^26` cells from `160 · 2^21`, at every shape; * on the map with two aligned blocks of `2^25` cells from `144 · 2^21`, at every shape; * on the map with one aligned block of `2^25` cells from `144 · 2^21`, at a shape with one accumulator. |
+| `V1RDirectCloseAlignedSolvedIdealLaneHonest` | `v1RDirectCloseAlignedSolvedIdealLaneHonest` | choice, Quot.sound, propext | setup | `4553bf60b03d7fc9` | **Knowledge soundness or a collision for every prover, and an honest prover that the game accepts on every permutation, at one game and one instance, with 9 children, on each aligned map.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`, the register `rAlignedSolvedIdeal` at those circuits' side gadgets with the weights `rAlignedCube` and `rAlignedTowerCube`, a block that fits the light circuit with its spans from row 120,278 and column 126,071, a run on the schedule of `1 ≤ n < q` steps, a shape of the register that the map allows and that hosts the run's accumulators, and a bound that is at least each kind's number of refresh folds: * `RAlignedSolvedIdealLaneKnowledgeFor` holds at the ideal layouts on those span layouts: the bound for every state-restoration prover of the register's game, over a uniform permutation; * `AlignedIdealLaneHonestCertified`: for every permutation `σ`, some prover of that same game, with 72 restorations and `m + 2 · 73 ≤ 2^64` for its `m` queries, is accepted with valid certificates (`IdealLaneCertified`) with probability 1 on `σ`, for the claim of the run, whose final proof holds the accumulators of a run past its first refresh. |
+| `V1RDirectCloseAlignedSolvedIdealLaneHonestTen` | `v1RDirectCloseAlignedSolvedIdealLaneHonestTen` | choice, Quot.sound, propext | setup | `f0105115cc632e8b` | **The same with 10 children**, for a block with at most 412,111, 898,407 and 1,384,703 rows whose seventh form is written. |
+| `V1RDirectCloseAlignedSolvedIdealLaneTen` | `v1RDirectCloseAlignedSolvedIdealLaneTen` | choice, Quot.sound, propext | setup | `d5ab17e6c58a1f00` | **The same with 10 children**, on the same three maps. |
+
+## `tests.V1R.TwoSlotRDirectCloseAlignedSolvedLogged`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseAlignedSolvedLoggedHonest` | `v1RDirectCloseAlignedSolvedLoggedHonest` | choice, Quot.sound, propext | setup | `f45efc9fc641fc7f` | **The honest experiment is a run with legal positions of the game of `rAlignedSolved` that the game accepts, on each aligned map, with 9 children**: `RAlignedSolvedLoggedHonest` at the deployed words and tags and the deployed step circuits' side gadgets, with the weights `rAlignedCube` and `rAlignedTowerCube`, * on the map with one aligned block of `2^26` cells from `160 · 2^21`, at every shape, for a block with at most 430,703 rows whose seventh form is written; * on the map with two aligned blocks of `2^25` cells from `144 · 2^21`, at every shape, for at most 916,999 such rows; * on the map with one aligned block of `2^25` cells from `144 · 2^21`, at a shape with one accumulator, for at most 1,403,295 such rows. |
+| `V1RDirectCloseAlignedSolvedLoggedHonestTen` | `v1RDirectCloseAlignedSolvedLoggedHonestTen` | choice, Quot.sound, propext | setup | `71bffc731152025c` | **The same with 10 children**, for a block with at most 412,111, 898,407 and 1,384,703 rows whose seventh form is written. |
+
+## `tests.V1R.TwoSlotRDirectCloseAlignedSolvedWitness`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseAlignedSolvedIdealLaneWitness` | `v1RDirectCloseAlignedSolvedIdealLaneWitness` | choice, Quot.sound, propext | setup | `ab2efb3d5a6199a0` | **The knowledge bound of the reduced register with the ideal lane has a prover of which it says something, with 9 children, on each aligned map: one honest prover accepted with probability 1 over the uniform permutation, on which the extractor succeeds with probability above `1 − 2^−53`.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`, the register `rAlignedSolvedIdeal` at those circuits' side gadgets with the weights `rAlignedCube` and `rAlignedTowerCube`, a block that fits the light circuit with its spans from row 120,278 and column 126,071, a run on the schedule of `1 ≤ n ≤ 2^27` steps, a shape of the register that the map allows and that hosts the run's accumulators, and a bound between each kind's number of refresh folds and `2^49`: `RAlignedSolvedIdealLaneWitnessFor` at the ideal layouts, on the map with one aligned block of `2^26` cells from `160 · 2^21` at every shape, for a block with at most 430,703 rows whose seventh form is written; on the map with two aligned blocks of `2^25` cells from `144 · 2^21` at every shape, for at most 916,999 such rows; and on the map with one aligned block of `2^25` cells from `144 · 2^21` at a shape with one accumulator, for at most 1,403,295 such rows. |
+| `V1RDirectCloseAlignedSolvedIdealLaneWitnessTen` | `v1RDirectCloseAlignedSolvedIdealLaneWitnessTen` | choice, Quot.sound, propext | setup | `bf8ae5c09f469c6c` | **The same with 10 children**, for a block with at most 412,111, 898,407 and 1,384,703 rows whose seventh form is written. |
+
+## `tests.V1R.TwoSlotRDirectCloseCanonicalCodes`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1CanonicalCodes` | `v1CanonicalCodes` | choice, Quot.sound, propext | setup | `842ae19d756a9fd1` | **What makes the codes of the deployed game canonical.** At every base list, block, shape and seed, with `K` the codes of the nodes: * a sized move is read back from its code; * two lists of sized events with one view are equal; * a position's code has at most `137 (2^35 + 130) + 1` bits, an event's and a move's are that and a constant more, and a view of `n` events has at most `n` events' bits; * the view of no event is the empty string, and the view of a list is its events' codes in order, so the view holds the events and nothing of a later move; * every sized move is read by the decoder. |
+
+## `tests.V1R.TwoSlotRDirectCloseCoin`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseCoin` | `v1RDirectCloseCoin` | choice, Quot.sound, propext | Akita, setup | `931bdb8d7091ef9f` | **The compact game of the direct close of variant R with drawn positions, with 9 children.** |
+| `V1RDirectCloseCoinComposed` | `v1RDirectCloseCoinComposed` | choice, Quot.sound, propext | Akita, legal run | `8cbdeabcf9ede7f2` | **The game with drawn positions composed with the ideal direct close, in one experiment over the permutation and the coins, with 9 children.** At the deployed words and tags and the ideal step circuits of `V1RDirectCloseSound`, for a block whose rows from row 120,278 end within `2^26`: `RDirectCloseCoinComposedFor` at the ideal layouts. |
+| `V1RDirectCloseCoinComposedAt` | `v1RDirectCloseCoinComposedAt`, for its parameters | choice, Quot.sound, propext | Akita, legal run | `a8c638740c5ddff2` | The statement of `V1RDirectCloseCoinComposed` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseCoinComposedTen` | `v1RDirectCloseCoinComposedTen` | choice, Quot.sound, propext | Akita, legal run | `51ecb8d35f89e694` | **The same with 10 children**, for a block whose rows from row 120,278 end within `2^26`. |
+| `V1RDirectCloseCoinComposedTenAt` | `v1RDirectCloseCoinComposedTenAt`, for its parameters | choice, Quot.sound, propext | Akita, legal run | `98b3a1e15fed1d15` | The statement of `V1RDirectCloseCoinComposedTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseCoinTen` | `v1RDirectCloseCoinTen` | choice, Quot.sound, propext | Akita, setup | `8a9108df8afac3c8` | **The same with 10 children.** |
+
+## `tests.V1R.TwoSlotRDirectCloseCompact`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseCompact` | `v1RDirectCloseCompact` | choice, Quot.sound, propext | Akita, setup | `a8d8f6e78acdbbff` | **The compact compression game of the direct close of variant R with 9 children.** |
+| `V1RDirectCloseCompactDeployed` | `v1RDirectCloseCompactDeployed` | choice, Quot.sound, propext | Akita, setup, open `two_slot_direct_close_transfer` | `603d06625c43da0f` | **The deployed step circuits with the compact direct close, under two named hypotheses and a setup that is not constructed.** The second conclusion is for a setup `S` of the compact game, whose field `binds` no theorem proves at the deployed layout, so the setup is a third hypothesis. |
+| `V1RDirectCloseCompactTen` | `v1RDirectCloseCompactTen` | choice, Quot.sound, propext | Akita, setup | `a02977c71bd02857` | **The compact compression game of the direct close of variant R with 10 children.** |
+
+## `tests.V1R.TwoSlotRDirectCloseComposed`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseComposed` | `v1RDirectCloseComposed` | choice, Quot.sound, propext | Akita | `5b0d576344b230da` | **The direct close's compression game composed with the ideal direct close, in one experiment over the permutation and the coins, with 9 children.** At the deployed words and tags and the ideal step circuits of `V1RDirectCloseSound`, for a block whose rows from row 120,278 end within `2^26`: `RDirectCloseComposedFor` at the ideal layouts. |
+| `V1RDirectCloseComposedAt` | `v1RDirectCloseComposedAt`, for its parameters | choice, Quot.sound, propext | Akita | `904be2eb965a3d84` | The statement of `V1RDirectCloseComposed` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseComposedTen` | `v1RDirectCloseComposedTen` | choice, Quot.sound, propext | Akita | `389c96bbe47c9e1a` | **The same with 10 children**, for a block whose rows from row 120,278 end within `2^26`. |
+| `V1RDirectCloseComposedTenAt` | `v1RDirectCloseComposedTenAt`, for its parameters | choice, Quot.sound, propext | Akita | `c7e413067b6e66cb` | The statement of `V1RDirectCloseComposedTen` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRDirectCloseCompressedHonest`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseCompressedHonest` | `v1RDirectCloseCompressedHonest` | choice, Quot.sound, propext |  | `5107f73e4fa8baf8` | **The class of the open proposition holds an honest family at the reference block.** For every base list, circuits, lane words and shape of the register that hosts an accumulator, at the deployed v1 instance with the block `chainApp.block` on its `field` spans and the canonical codes `v1Codes`, there is a family of provers with no tape, one for each seed, such that * at every seed the prover asks no query and restores at most 72 times on every path; * at every seed it restores and names sized positions alone: a step count and depths below `2^64` and a main table that is zero from cell `2^29` on; * at every seed, on every oracle, the game accepts it with probability 1 on a transcript whose claim has a valid run of the application (`¬ NoValidRun`); * some profile prints the family at the canonical codes, and at that profile `DirectCloseCompressedHonest` holds and `V1RDirectCloseCompressedTransfer` holds at the error 1. |
+
+## `tests.V1R.TwoSlotRDirectCloseCompressedTransfer`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseCompressedTransferGives` | `v1RDirectCloseCompressedTransferGives` | choice, Quot.sound, propext | setup | `41e8f41801170fc5` | **What the open proposition of the table game says at the deployed instance, and where it fails.** For every base list, every block that fits from row 120,278, every shape of the register and profile, at the canonical codes: * the setup's draws fit `2^−119` at every seed; * `V1RDirectCloseCompressedTransfer` at an error `ε` holds if and only if `ε` is not negative, the class holds an honest family (`DirectCloseCompressedHonest`) and the bound holds (`DirectCloseCompressedSound`); * where the class holds an honest family, it holds at the error 1; * at a profile with no control it is false at every error; * at an error with a negative value it is false; * some family of provers with no tape and one restoration is printed within no profile: one whose move the canonical decoder does not read, so its table is past the declared size. |
+| `V1RDirectCloseCompressedTransferPremises` | `v1RDirectCloseCompressedTransferPremises` | choice, Quot.sound, propext |  | `f8b9967ee233115f` | **The seven hypotheses of `OpenSecurity.two_slot_direct_close_compressed_transfer` hold together at the deployed v1 instance of variant R** with nine children, for every base list and every block that fits from row 120,278: the seed is in the parameter words, in the four tree tags `rTreeTags` and in the deciders' tags `directCloseRoot`; each kind's deployed step circuit is sound for the deployed layout with `Certified` on Poseidon2 and its layout is ranged; the compiled steps are on the deployed circuits' systems; and each decider opens 134 positions. |
+
+## `tests.V1R.TwoSlotRDirectCloseCompression`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseCompression` | `v1RDirectCloseCompression` | choice, Quot.sound, propext | Akita, setup | `6a5402a0ffbf54c0` | **The compression game of the direct close of variant R with 9 children.** |
+| `V1RDirectCloseCompressionDeployed` | `v1RDirectCloseCompressionDeployed` | choice, Quot.sound, propext | Akita, setup, open `two_slot_direct_close_transfer` | `f5d1b0abe8b645b5` | **The deployed step circuits with the compressed direct close, under two named hypotheses and a setup that is not constructed.** The second conclusion is for a setup `S` of the game, whose field `binds` no theorem proves at the deployed layout, so the setup is a third hypothesis. |
+| `V1RDirectCloseCompressionTen` | `v1RDirectCloseCompressionTen` | choice, Quot.sound, propext | Akita, setup | `ff6aa637c5a288b0` | **The compression game of the direct close of variant R with 10 children.** |
+
+## `tests.V1R.TwoSlotRDirectCloseCubed`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseCubed` | `v1RDirectCloseCubed` | choice, Quot.sound, propext | Akita, setup | `5dc47353b7f2bbfe` | **The second game on the constructed setup, with 9 children**, for a run with no hash accumulator: `RDirectCloseCubed` at the deployed words and tags. |
+| `V1RDirectCloseCubedTen` | `v1RDirectCloseCubedTen` | choice, Quot.sound, propext | Akita, setup | `ce8e2f74584247aa` | **The same with 10 children.** |
+
+## `tests.V1R.TwoSlotRDirectCloseCubedHonest`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseCubedComplete` | `v1RDirectCloseCubedComplete` | choice, Quot.sound, propext | setup | `c2d6b5c187ca2bd3` | **The second game on the constructed setup accepts what the clear final verifier accepts, with 9 children**, for a claim with no hash accumulator: `RDirectCloseCubedComplete` at the deployed words and tags, at every shape whose table the cube cells fit and on every `O`. |
+| `V1RDirectCloseCubedCompleteTen` | `v1RDirectCloseCubedCompleteTen` | choice, Quot.sound, propext | setup | `9f98899bd21f00a7` | **The same with 10 children.** |
+| `V1RDirectCloseCubedHonest` | `v1RDirectCloseCubedHonest` | choice, Quot.sound, propext | setup | `8cf732e4a4b6d197` | **The second game on the constructed setup accepts the honest prover of a run before its first refresh, with 9 children, on Poseidon2.** The step circuits are the deployed ones. |
+| `V1RDirectCloseCubedHonestAt` | `v1RDirectCloseCubedHonestAt`, for its parameters | choice, Quot.sound, propext | setup | `c1fe3f6d82fa2646` | The statement of `V1RDirectCloseCubedHonest` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseCubedHonestTen` | `v1RDirectCloseCubedHonestTen` | choice, Quot.sound, propext | setup | `28bc72047e41492f` | **The second game on the constructed setup accepts the honest prover of a run before its first refresh, with 10 children, on Poseidon2.** The step circuits are the deployed ones. |
+| `V1RDirectCloseCubedHonestTenAt` | `v1RDirectCloseCubedHonestTenAt`, for its parameters | choice, Quot.sound, propext | setup | `7d156883670d3a76` | The statement of `V1RDirectCloseCubedHonestTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseCubedNonVacuous` | `v1RDirectCloseCubedNonVacuous` | choice, Quot.sound, propext | setup | `1ab3131ab3abd60f` | **The second register is cleared, and the second game's verifier accepts, with 9 children**: `V1RDirectCloseCubedHonest` is not empty. |
+| `V1RDirectCloseCubedNonVacuousAt` | `v1RDirectCloseCubedNonVacuousAt`, for its parameters | choice, Quot.sound, propext | setup | `7051b7892cbdb03b` | The statement of `V1RDirectCloseCubedNonVacuous` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseCubedNonVacuousTen` | `v1RDirectCloseCubedNonVacuousTen` | choice, Quot.sound, propext | setup | `b7eb9c78442c8e23` | **The second register is cleared, and the second game's verifier accepts, with 10 children**: `V1RDirectCloseCubedHonestTen` is not empty. |
+| `V1RDirectCloseCubedNonVacuousTenAt` | `v1RDirectCloseCubedNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext | setup | `d48154aafa6ab814` | The statement of `V1RDirectCloseCubedNonVacuousTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseCubedShapes` | `v1RDirectCloseCubedShapes` | choice, Quot.sound, propext | setup | `ef223cba527826ae` | **The honest prover is accepted at each shape with no larger table, with 9 children.** At the deployed words and tags, for a block that fits the light circuit and a valid run, the second game of degree 4 accepts the honest prover with probability 1 (`CubedAcceptsRun`) * at `oneStepShape`, `2^22` cells, for a run of one step and a block with at most 1,859,620 rows whose seventh form is written, the cubes between the closing lane and the slot; * at `oneStepWideShape`, `2^23` cells, for a block with at most 4,017,420 such rows; * at `sevenStepShape`, `2^24` cells, for a run of at most 7 steps and a block with at most 161,511 such rows, the cubes between the closing lane and the slots; * at `sevenStepWideShape`, `2^25` cells, for a block with at most 2,267,863 such rows; * at `beforeRefreshShape`, `2^28` cells, for a run of at most 65 steps and a block with at most 1,878,617 such rows, the cubes past the 65 slots; * at `bothKindsShape`, `2^29` cells, for a run of at most 65 steps and a block with at most 2,537,199 such rows, the cubes past the 130 slots. |
+| `V1RDirectCloseCubedShapesAt` | `v1RDirectCloseCubedShapesAt`, for its parameters | choice, Quot.sound, propext | setup | `6d209c747c144cd3` | The statement of `V1RDirectCloseCubedShapes` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseCubedShapesTen` | `v1RDirectCloseCubedShapesTen` | choice, Quot.sound, propext | setup | `3fad818f197c8f9e` | **The honest prover is accepted at each shape with no larger table, with 10 children.** At the deployed words and tags, for a block that fits the light circuit and a valid run, the second game of degree 4 accepts the honest prover with probability 1 (`CubedAcceptsRun`) * at `oneStepShape`, `2^22` cells, for a run of one step and a block with at most 1,859,620 rows whose seventh form is written, the cubes between the closing lane and the slot; * at `oneStepWideShape`, `2^23` cells, for a block with at most 4,017,420 such rows; * at `sevenStepShape`, `2^24` cells, for a run of at most 7 steps and a block with at most 161,511 such rows, the cubes between the closing lane and the slots; * at `sevenStepWideShape`, `2^25` cells, for a block with at most 2,267,863 such rows; * at `beforeRefreshShape`, `2^28` cells, for a run of at most 65 steps and a block with at most 1,878,617 such rows, the cubes past the 65 slots; * at `bothKindsShape`, `2^29` cells, for a run of at most 65 steps and a block with at most 2,518,607 such rows, the cubes past the 130 slots. |
+| `V1RDirectCloseCubedShapesTenAt` | `v1RDirectCloseCubedShapesTenAt`, for its parameters | choice, Quot.sound, propext | setup | `9c1922702a563f32` | The statement of `V1RDirectCloseCubedShapesTen` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRDirectCloseGameComplete`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseGameComplete` | `v1RDirectCloseGameComplete` | choice, Quot.sound, propext | register complete, setup | `582a76aec2040a05` | **The direct close's game accepts the honest prover, with 9 children.** |
+| `V1RDirectCloseGameCompleteTen` | `v1RDirectCloseGameCompleteTen` | choice, Quot.sound, propext | register complete, setup | `9e28e12dab313856` | **The direct close's game accepts the honest prover, with 10 children.** |
+
+## `tests.V1R.TwoSlotRDirectCloseHidden`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseHidden` | `v1RDirectCloseHidden` | choice, Quot.sound, propext | Akita, setup | `191758d5c5243cd8` | **The game past the first refresh with the points committed, with 9 children**: `RDirectCloseHidden` at the deployed words and tags. |
+| `V1RDirectCloseHiddenTen` | `v1RDirectCloseHiddenTen` | choice, Quot.sound, propext | Akita, setup | `1e81dd1e3effbc13` | **The same with 10 children.** |
+
+## `tests.V1R.TwoSlotRDirectCloseHiddenHonest`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseHiddenHonest` | `v1RDirectCloseHiddenHonest` | choice, Quot.sound, propext | setup | `3039bf12523eaf34` | **The game of the register with committed points accepts the honest prover of a run, with 9 children, on Poseidon2.** The step circuits are the deployed ones. |
+| `V1RDirectCloseHiddenHonestAt` | `v1RDirectCloseHiddenHonestAt`, for its parameters | choice, Quot.sound, propext | setup | `266c6ee5fd6266ab` | The statement of `V1RDirectCloseHiddenHonest` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseHiddenHonestTen` | `v1RDirectCloseHiddenHonestTen` | choice, Quot.sound, propext | setup | `4fcd223bef923e6a` | **The same with 10 children**, for a block with at most 1,749,425 rows whose seventh form is written. |
+| `V1RDirectCloseHiddenHonestTenAt` | `v1RDirectCloseHiddenHonestTenAt`, for its parameters | choice, Quot.sound, propext | setup | `4fb6f238e1f89c95` | The statement of `V1RDirectCloseHiddenHonestTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseHiddenNonVacuous` | `v1RDirectCloseHiddenNonVacuous` | choice, Quot.sound, propext | setup | `007676dd0c835414` | **The register with committed points is cleared, and the game's verifier accepts**: `V1RDirectCloseHiddenHonest` is not empty. |
+| `V1RDirectCloseHiddenNonVacuousAt` | `v1RDirectCloseHiddenNonVacuousAt`, for its parameters | choice, Quot.sound, propext | setup | `bb828ae153b75e2e` | The statement of `V1RDirectCloseHiddenNonVacuous` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseHiddenNonVacuousTen` | `v1RDirectCloseHiddenNonVacuousTen` | choice, Quot.sound, propext | setup | `a8c7dbe145ab11e3` | **The same with 10 children.** |
+| `V1RDirectCloseHiddenNonVacuousTenAt` | `v1RDirectCloseHiddenNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext | setup | `7556bd4861299a3f` | The statement of `V1RDirectCloseHiddenNonVacuousTen` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRDirectCloseHiddenShared`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseHiddenShared` | `v1RDirectCloseHiddenShared` | choice, Quot.sound, propext | Akita, setup | `8a34ff9dc822f73e` | **The game past the first refresh with the points committed and each `D` named once, with 9 children**: `RDirectCloseHiddenShared` at the deployed words and tags. |
+| `V1RDirectCloseHiddenSharedTen` | `v1RDirectCloseHiddenSharedTen` | choice, Quot.sound, propext | Akita, setup | `1ff3eec073aba70a` | **The same with 10 children.** |
+
+## `tests.V1R.TwoSlotRDirectCloseHiddenSolved`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseHiddenSolved` | `v1RDirectCloseHiddenSolved` | choice, Quot.sound, propext | Akita, setup | `970def2f02edd9fd` | **The game past the first refresh whose message leaves out two values of each kind, with 9 children**: `RDirectCloseHiddenSolved` at the deployed words and tags. |
+| `V1RDirectCloseHiddenSolvedTen` | `v1RDirectCloseHiddenSolvedTen` | choice, Quot.sound, propext | Akita, setup | `50a451010704e04d` | **The same with 10 children.** |
+
+## `tests.V1R.TwoSlotRDirectCloseHiddenSplit`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseHiddenSplit` | `v1RDirectCloseHiddenSplit` | choice, Quot.sound, propext | Akita, setup | `ea62ec15cc2b7035` | **The game past the first refresh with the points committed, each `µ` named with its word and three elements in the later rounds, with 9 children**: `RDirectCloseHiddenSplit` at the deployed words and tags. |
+| `V1RDirectCloseHiddenSplitTen` | `v1RDirectCloseHiddenSplitTen` | choice, Quot.sound, propext | Akita, setup | `10713b08b2aa272a` | **The same with 10 children.** |
+
+## `tests.V1R.TwoSlotRDirectCloseHonest`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseSetupComplete` | `v1RDirectCloseSetupComplete` | choice, Quot.sound, propext |  | `bf0cbcdeaf9247ee` | **The game on the constructed setup accepts what the clear final verifier accepts, with 9 children**, for a claim with no hash accumulator: `RDirectCloseSetupComplete` at the deployed words and tags, at every shape and on every `O`, Poseidon2 among them. |
+| `V1RDirectCloseSetupCompleteTen` | `v1RDirectCloseSetupCompleteTen` | choice, Quot.sound, propext |  | `bcfd6c225d1cfc48` | **The same with 10 children.** |
+| `V1RDirectCloseSetupHonest` | `v1RDirectCloseSetupHonest` | choice, Quot.sound, propext |  | `5cd3742725c951d6` | **The game on the constructed setup accepts the honest prover of a run before its first refresh, with 9 children, on Poseidon2.** The step circuits are the deployed ones of `V1RDirectCloseComplete`. |
+| `V1RDirectCloseSetupHonestAt` | `v1RDirectCloseSetupHonestAt`, for its parameters | choice, Quot.sound, propext |  | `f42eac3ac247d784` | The statement of `V1RDirectCloseSetupHonest` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseSetupHonestTen` | `v1RDirectCloseSetupHonestTen` | choice, Quot.sound, propext |  | `8571d1c6d87e852f` | **The same with 10 children**, for a block that fits from row 120,278 and column 126,071. |
+| `V1RDirectCloseSetupHonestTenAt` | `v1RDirectCloseSetupHonestTenAt`, for its parameters | choice, Quot.sound, propext |  | `291c9d5f4356b3f8` | The statement of `V1RDirectCloseSetupHonestTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseSetupNonVacuous` | `v1RDirectCloseSetupNonVacuous` | choice, Quot.sound, propext |  | `f11081a8d2a08d0a` | **The register of the constructed setup is cleared, and the game's verifier accepts**: `V1RDirectCloseSetupHonest` is not empty. |
+| `V1RDirectCloseSetupNonVacuousAt` | `v1RDirectCloseSetupNonVacuousAt`, for its parameters | choice, Quot.sound, propext |  | `1027de74d7b91884` | The statement of `V1RDirectCloseSetupNonVacuous` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseSetupNonVacuousTen` | `v1RDirectCloseSetupNonVacuousTen` | choice, Quot.sound, propext |  | `05934133305eb6bb` | **The same with 10 children.** |
+| `V1RDirectCloseSetupNonVacuousTenAt` | `v1RDirectCloseSetupNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext |  | `1c4abf3f579a321a` | The statement of `V1RDirectCloseSetupNonVacuousTen` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRDirectCloseIdealLane`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseIdealLane` | `v1RDirectCloseIdealLane` | choice, Quot.sound, propext |  | `6c1edcd73874c4b8` | **Every prover of the ideal lane's game past the first refresh, over a uniform permutation, with 9 children.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`, the setup `rAccSetupIdeal` at those circuits' side gadgets, and a block whose rows from row 120,278 end within `2^26`: `RDirectCloseIdealLaneFor` at the ideal layouts. |
+| `V1RDirectCloseIdealLaneAt` | `v1RDirectCloseIdealLaneAt`, for its parameters | choice, Quot.sound, propext |  | `83da83991f70a82d` | The statement of `V1RDirectCloseIdealLane` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseIdealLaneHonest` | `v1RDirectCloseIdealLaneHonest` | choice, Quot.sound, propext |  | `6fd68c0cdc07692d` | **The bound for every prover over a uniform permutation, and an honest prover that the same game accepts on every permutation, at one instance, with 9 children.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`, the setup `rAccSetupIdeal` at those circuits' side gadgets, a block that fits the light circuit with its spans from row 120,278 and column 126,071, a run on the schedule of `1 ≤ n < q` steps, whose refresh steps rest, a shape of the register that hosts the run's accumulators (the light kind's alone for a run of at most 4,290 steps, or both) and a bound that is at least each kind's number of refresh folds: * `RDirectCloseIdealLaneFor` holds at the ideal layouts on those span layouts: the bound over a uniform permutation for every state-restoration prover of the game; * `IdealLaneHonestCertified`: on every permutation `σ`, some prover of that same game, with 72 restorations and no query, is accepted with probability 1 on a transcript whose paths hash on `σ`, with valid certificates on `σ`, for the claim of the run, whose final proof holds the accumulators of a run past its first refresh. |
+| `V1RDirectCloseIdealLaneHonestAt` | `v1RDirectCloseIdealLaneHonestAt`, for its parameters | choice, Quot.sound, propext |  | `0285279840026a8a` | The statement of `V1RDirectCloseIdealLaneHonest` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseIdealLaneHonestTen` | `v1RDirectCloseIdealLaneHonestTen` | choice, Quot.sound, propext |  | `98cdf9b9427adc39` | **The same with 10 children**, for a block that fits the light circuit from row 120,278 and column 126,071. |
+| `V1RDirectCloseIdealLaneHonestTenAt` | `v1RDirectCloseIdealLaneHonestTenAt`, for its parameters | choice, Quot.sound, propext |  | `e72fa2bfce8a2491` | The statement of `V1RDirectCloseIdealLaneHonestTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseIdealLaneKnowledge` | `v1RDirectCloseIdealLaneKnowledge` | choice, Quot.sound, propext |  | `87efbb506eca6650` | **Knowledge soundness, or a collision of the fixed sponges, of the ideal lane's game past the first refresh, for every prover, over a uniform permutation, with 9 children: the extractor returns neither with probability at most `n / 2^119 + rCoinError`, below `2^−53`.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`, the setup `rAccSetupIdeal` at those circuits' side gadgets, and a block whose rows from row 120,278 end within `2^26`: `RDirectCloseIdealLaneKnowledgeFor` at the ideal layouts. |
+| `V1RDirectCloseIdealLaneKnowledgeAt` | `v1RDirectCloseIdealLaneKnowledgeAt`, for its parameters | choice, Quot.sound, propext |  | `dd334c53a971c847` | The statement of `V1RDirectCloseIdealLaneKnowledge` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseIdealLaneKnowledgeTen` | `v1RDirectCloseIdealLaneKnowledgeTen` | choice, Quot.sound, propext |  | `64c8f1367fcd6079` | **The same with 10 children**, for a block whose rows from row 120,278 end within `2^26`. |
+| `V1RDirectCloseIdealLaneKnowledgeTenAt` | `v1RDirectCloseIdealLaneKnowledgeTenAt`, for its parameters | choice, Quot.sound, propext |  | `b65e64ba81543e2c` | The statement of `V1RDirectCloseIdealLaneKnowledgeTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseIdealLaneTen` | `v1RDirectCloseIdealLaneTen` | choice, Quot.sound, propext |  | `6cbbb6569310976d` | **The same with 10 children**, for a block whose rows from row 120,278 end within `2^26`. |
+| `V1RDirectCloseIdealLaneTenAt` | `v1RDirectCloseIdealLaneTenAt`, for its parameters | choice, Quot.sound, propext |  | `1a3f4257a3afe37a` | The statement of `V1RDirectCloseIdealLaneTen` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRDirectCloseIdealLaneJoint`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseIdealLaneExtracts` | `v1RDirectCloseIdealLaneExtracts` | choice, Quot.sound, propext |  | `8337b76810a08574` | **A prover accepted with probability 1 over the permutation has a lift on which the extractor succeeds with probability above `1 − 2^−53`, with 9 children**, at the deployed words and tags and the ideal step circuits: `RDirectCloseIdealLaneExtractsFor` at the ideal layouts. |
+| `V1RDirectCloseIdealLaneExtractsAt` | `v1RDirectCloseIdealLaneExtractsAt`, for its parameters | choice, Quot.sound, propext |  | `72710930159764c8` | The statement of `V1RDirectCloseIdealLaneExtracts` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseIdealLaneJoint` | `v1RDirectCloseIdealLaneJoint` | choice, Quot.sound, propext |  | `7a2e7e5176eab80f` | **Knowledge soundness or a collision of the fixed sponges, on the lift alone, with 9 children.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`, the setup `rAccSetupIdeal` at those circuits' side gadgets, and a block whose rows from row 120,278 end within `2^26`: `RDirectCloseIdealLaneJointFor` at the ideal layouts. |
+| `V1RDirectCloseIdealLaneJointAt` | `v1RDirectCloseIdealLaneJointAt`, for its parameters | choice, Quot.sound, propext |  | `a09f644fea2c0836` | The statement of `V1RDirectCloseIdealLaneJoint` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseIdealLaneJointTen` | `v1RDirectCloseIdealLaneJointTen` | choice, Quot.sound, propext |  | `573ccd580f6d2939` | **The same with 10 children.** |
+| `V1RDirectCloseIdealLaneJointTenAt` | `v1RDirectCloseIdealLaneJointTenAt`, for its parameters | choice, Quot.sound, propext |  | `39e7c8b75b2df046` | The statement of `V1RDirectCloseIdealLaneJointTen` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRDirectCloseIdealLaneWitness`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseIdealLaneWitness` | `v1RDirectCloseIdealLaneWitness` | choice, Quot.sound, propext |  | `4271bc4e7142d3eb` | **The knowledge bound of the ideal lane has a prover of which it says something, with 9 children: one honest prover accepted with probability 1 over the uniform permutation, on which the extractor succeeds with probability above `1 − 2^−53`.** At the deployed words and tags, the ideal step circuits of `V1RDirectCloseSound`, the setup `rAccSetupIdeal` at those circuits' side gadgets, a block that fits the light circuit with its spans from row 120,278 and column 126,071, a run on the schedule of `1 ≤ n ≤ 2^27` steps, a shape of the register that hosts the run's accumulators (the light kind's alone for a run of at most 4,290 steps, or both) and a bound between each kind's number of refresh folds and `2^49`: `RDirectCloseIdealLaneWitnessFor` at the ideal layouts. |
+| `V1RDirectCloseIdealLaneWitnessAt` | `v1RDirectCloseIdealLaneWitnessAt`, for its parameters | choice, Quot.sound, propext |  | `9610405c3ffa787f` | The statement of `V1RDirectCloseIdealLaneWitness` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseIdealLaneWitnessTen` | `v1RDirectCloseIdealLaneWitnessTen` | choice, Quot.sound, propext |  | `7cd34d66d98c19d8` | **The same with 10 children**, for a block that fits the light circuit from row 120,278 and column 126,071. |
+| `V1RDirectCloseIdealLaneWitnessTenAt` | `v1RDirectCloseIdealLaneWitnessTenAt`, for its parameters | choice, Quot.sound, propext |  | `f6ce29678dbeb191` | The statement of `V1RDirectCloseIdealLaneWitnessTen` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRDirectCloseNonInteractive`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseNonInteractive` | `v1RDirectCloseNonInteractive` | choice, Quot.sound, propext |  | `974f078835bbbb67` | **Soundness of the non-interactive direct close before the first refresh, with 9 children.** At the deployed words and tags, the ideal step circuits and a block whose rows from row 120,278 end within `2^26`: `RDirectCloseNonInteractiveFor` at the ideal layouts, for every shape of the register. |
+| `V1RDirectCloseNonInteractiveAcc` | `v1RDirectCloseNonInteractiveAcc` | choice, Quot.sound, propext |  | `98edcff4c406da5c` | **The non-interactive direct close past the first refresh, with 9 children**: `RDirectCloseNonInteractiveAcc` at the deployed words and tags, for every circuits, block, side gadgets, lane layouts, lane words and shape. |
+| `V1RDirectCloseNonInteractiveAccTen` | `v1RDirectCloseNonInteractiveAccTen` | choice, Quot.sound, propext |  | `ba9d8a2a0b87de08` | **The same with 10 children.** |
+| `V1RDirectCloseNonInteractiveTen` | `v1RDirectCloseNonInteractiveTen` | choice, Quot.sound, propext |  | `805b9bbc3b231d97` | **The same with 10 children.** |
+| `V1RNonInteractiveComplete` | `v1RNonInteractiveComplete` | choice, Quot.sound, propext |  | `06818fc965de3ca7` | **The honest non-interactive proof before the first refresh, with 9 children**: `RNonInteractiveComplete` at the deployed words and tags. |
+| `V1RNonInteractiveCompleteTen` | `v1RNonInteractiveCompleteTen` | choice, Quot.sound, propext |  | `671b4d936b10bcec` | **The same with 10 children.** |
+| `V1RNonInteractiveHonestRun` | `v1RNonInteractiveHonestRun` | choice, Quot.sound, propext |  | `ffd6a7f87722e8b3` | **The honest non-interactive proof of a run, with 9 children.** At the deployed words and tags, the ideal step circuits, a block that fits the light circuit with its spans from row 120,278 and column 126,071, a run on the schedule of `1 ≤ n < q` steps and a shape of the register that hosts the run's accumulators: `HonestRunAccepted`. |
+| `V1RNonInteractiveHonestRunTen` | `v1RNonInteractiveHonestRunTen` | choice, Quot.sound, propext |  | `2360a5198bb4bba9` | **The same with 10 children.** |
+
+## `tests.V1R.TwoSlotRDirectCloseOffTag`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseOffTag` | `v1RDirectCloseOffTag` | choice, Quot.sound, propext |  | `7e4c8656db4d2328` | **At the deployed tags the ideal direct close at given positions queries off the tag of the final proof's sponge.** For every tag `tg` of two elements, with the sponge's capacity `taggedRoot tg`, the roots `closeRoots` are at most eleven and hold the capacity, and on every claim with certificates and lists of elements, each query of `coinCheckM` at rate 12 is at a state with a chain, among its own calls, from a root other than the capacity. |
+
+## `tests.V1R.TwoSlotRDirectCloseRun`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseComplete` | `v1RDirectCloseComplete` | choice, Quot.sound, propext |  | `99731740479e7ba6` | **Completeness of the clear direct close of deployed variant R with 9 children on Poseidon2, for the honest prover as a function.** The step circuits are the deployed ones of `V1RCompleteExplicit`, whose refresh circuit verifies its certificate. |
+| `V1RDirectCloseCompleteAt` | `v1RDirectCloseCompleteAt`, for its parameters | choice, Quot.sound, propext |  | `61ce57f54f736907` | The statement of `V1RDirectCloseComplete` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseIdealComplete` | `v1RDirectCloseIdealComplete` | choice, Quot.sound, propext |  | `268a02c1691d80eb` | **The ideal direct close of variant R with 9 children accepts the honest prover as a function, on every function on the sponge's states**, so on every permutation. |
+| `V1RDirectCloseIdealCompleteAt` | `v1RDirectCloseIdealCompleteAt`, for its parameters | choice, Quot.sound, propext |  | `99344937be0dd866` | The statement of `V1RDirectCloseIdealComplete` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseIdealNonVacuous` | `v1RDirectCloseIdealNonVacuous` | choice, Quot.sound, propext |  | `22243b31b3bb2e2b` | **The hypotheses of `V1RDirectCloseIdealComplete` hold together and its conclusion is not empty.** The reference block fits the ideal circuits on its `field` spans from row 120,278 and column 126,071. |
+| `V1RDirectCloseIdealNonVacuousAt` | `v1RDirectCloseIdealNonVacuousAt`, for its parameters | choice, Quot.sound, propext |  | `5c217c7f3782b21a` | The statement of `V1RDirectCloseIdealNonVacuous` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseNonVacuous` | `v1RDirectCloseNonVacuous` | choice, Quot.sound, propext |  | `0e6a8a388c233361` | **The hypotheses of `V1RDirectCloseComplete` hold together and its conclusion is not empty.** The reference block fits on its `field` spans from row 120,278 and column 126,071, and for every base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`), and every `n < q`, there are an initial state and witnesses of a run on the schedule of `n` steps whose claim with the final proof `rProveDirectAt`, on every choice of lattice layouts, the clear direct close of deployed variant R with 9 children accepts on Poseidon2. |
+| `V1RDirectCloseNonVacuousAt` | `v1RDirectCloseNonVacuousAt`, for its parameters | choice, Quot.sound, propext |  | `c4ee3368f1e95f7b` | The statement of `V1RDirectCloseNonVacuous` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseSound` | `v1RDirectCloseSound` | choice, Quot.sound, propext |  | `8b21275ab3da9e72` | **Knowledge soundness of the ideal direct close of variant R with 9 children**, in the random permutation model of the certificates and of the spot-check deciders. |
+| `V1RDirectCloseSoundAt` | `v1RDirectCloseSoundAt`, for its parameters | choice, Quot.sound, propext |  | `89c80418ce2b5280` | The statement of `V1RDirectCloseSound` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRDirectCloseSetup`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseSetup` | `v1RDirectCloseSetup` | choice, Quot.sound, propext | Akita | `ad5bd19d4a3bf929` | **The game with drawn positions on the constructed setup, with 9 children**, for a run with no hash accumulator: `RDirectCloseSetup` at the deployed words and tags. |
+| `V1RDirectCloseSetupComposed` | `v1RDirectCloseSetupComposed` | choice, Quot.sound, propext | Akita | `00b8945aaf63a6b4` | **The composed bound on the constructed setup, with 9 children**: the bound of `V1RDirectCloseCoinComposed` with the setup `rRegisterSetup` on every permutation, at every shape, for the event `CoinExtractionFails` (`RDirectCloseClearComposedOn`). |
+| `V1RDirectCloseSetupComposedAt` | `v1RDirectCloseSetupComposedAt`, for its parameters | choice, Quot.sound, propext | Akita | `65c0400151e5fc34` | The statement of `V1RDirectCloseSetupComposed` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseSetupComposedTen` | `v1RDirectCloseSetupComposedTen` | choice, Quot.sound, propext | Akita | `221057df9a05388c` | **The composed bound on the constructed setup, with 10 children**: the bound of `V1RDirectCloseCoinComposedTen` with the setup `rRegisterSetup` on every permutation, at every shape, for the event `CoinExtractionFails` and a block whose rows from row 120,278 end within `2^26`. |
+| `V1RDirectCloseSetupComposedTenAt` | `v1RDirectCloseSetupComposedTenAt`, for its parameters | choice, Quot.sound, propext | Akita | `e84c79813f534d0b` | The statement of `V1RDirectCloseSetupComposedTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseSetupDeployed` | `v1RDirectCloseSetupDeployed` | choice, Quot.sound, propext | Akita, open `two_slot_direct_close_transfer` | `3d33364c840c2cbe` | **The deployed step circuits with the game with drawn positions on the constructed setup, under two named hypotheses**, for a run with no hash accumulator. |
+| `V1RDirectCloseSetupDeployedTen` | `v1RDirectCloseSetupDeployedTen` | choice, Quot.sound, propext | Akita, open `two_slot_direct_close_transfer` | `1704eb7010f9b9b2` | **The same with 10 children**, at the deployed v1 instance with ten children (`v1InstanceTen`, `v1SchemeTen`) and a block that fits from row 120,278: under the open proposition `OpenSecurity.two_slot_direct_close_transfer` at that instance with the error `εTransfer`, `V1RDirectCloseDeployedKnowledgeSoundStatementTen` holds at `εTransfer`, and under `OpeningKnowledge` for the game of `rRegisterSetup` with 10 children on Poseidon2 with the error `εAkita`, each prover wins with probability at most `queries / 2^119 + εAkita`. |
+| `V1RDirectCloseSetupSeeded` | `v1RDirectCloseSetupSeeded` | choice, Quot.sound, propext |  | `7ed9005cae0fee8d` | **The constructed setup at the deployed seeded instance on Poseidon2**, with the sizes that `V1RDirectCloseCoin` asks. |
+| `V1RDirectCloseSetupTen` | `v1RDirectCloseSetupTen` | choice, Quot.sound, propext | Akita | `32f4905774f60d4c` | **The same with 10 children.** |
+
+## `tests.V1R.TwoSlotRDirectCloseSimulator`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseSimulator` | `v1RDirectCloseSimulator` | choice, Quot.sound, propext |  | `3a3bfd0039c4b3c8` | **The compiled direct close before the first refresh against the simulator of its adversary, with 9 children**: `RDirectCloseSimulatorFor` at the deployed words and tags, for every circuits, block, side gadgets, layouts, words and shape of the register. |
+| `V1RDirectCloseSimulatorTen` | `v1RDirectCloseSimulatorTen` | choice, Quot.sound, propext |  | `2135721a79a06333` | **The same with 10 children.** |
+
+## `tests.V1R.TwoSlotRDirectCloseTableCut`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseTableCut` | `v1RDirectCloseTableCut` | choice, Quot.sound, propext | setup | `42bc22dc6fb1d1ba` | **No prover of the deployed table game escapes the open proposition by a table past `2^29` cells.** For every base list, circuits, block, layouts, lane words and shape: * at every seed the game after a main message is the game after the message with its table cut at `2^29` (`DirectCloseCoin.Reads`); * a main message with its table cut is sized exactly when its depths are below `2^64`; * under `DirectCloseCompressedSound` at a profile and an `ε`, at the canonical codes, every family of provers with at most `n` restorations whose family with cut tables is printed within the profile has mean probability at most `ε n` of being accepted on a claim with no valid run, with its own tables; * for every family of provers with at most `n` restorations whose step counts and depths are below `2^64`, whatever its tables hold, some profile prints the family with cut tables, and `DirectCloseCompressedSound` at that profile and any `ε` bounds the family's own mean probability by `ε n`. |
+
+## `tests.V1R.TwoSlotRDirectCloseTen`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseCompleteTen` | `v1RDirectCloseCompleteTen` | choice, Quot.sound, propext |  | `9e5f5695ec8f63e3` | **Completeness of the clear direct close of deployed variant R with 10 children on Poseidon2, for the honest prover as a function.** The step circuits are the deployed ones of `V1RCompleteExplicitTen`, whose refresh circuit verifies its certificate. |
+| `V1RDirectCloseCompleteTenAt` | `v1RDirectCloseCompleteTenAt`, for its parameters | choice, Quot.sound, propext |  | `95095ff8af30c1d0` | The statement of `V1RDirectCloseCompleteTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseIdealCompleteTen` | `v1RDirectCloseIdealCompleteTen` | choice, Quot.sound, propext |  | `c4d7f503c31fdc48` | **The ideal direct close of variant R with 10 children accepts the honest prover as a function, on every function on the sponge's states**, so on every permutation. |
+| `V1RDirectCloseIdealCompleteTenAt` | `v1RDirectCloseIdealCompleteTenAt`, for its parameters | choice, Quot.sound, propext |  | `e319b431aa17c3aa` | The statement of `V1RDirectCloseIdealCompleteTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseIdealNonVacuousTen` | `v1RDirectCloseIdealNonVacuousTen` | choice, Quot.sound, propext |  | `c473f2d00f9ebcbc` | **The hypotheses of `V1RDirectCloseIdealCompleteTen` hold together and its conclusion is not empty.** The reference block fits the ideal circuits on its `field` spans from row 120,278 and column 126,071. |
+| `V1RDirectCloseIdealNonVacuousTenAt` | `v1RDirectCloseIdealNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext |  | `21ba12c513f5dc66` | The statement of `V1RDirectCloseIdealNonVacuousTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseNonVacuousTen` | `v1RDirectCloseNonVacuousTen` | choice, Quot.sound, propext |  | `4e44469ac112e72b` | **The hypotheses of `V1RDirectCloseCompleteTen` hold together and its conclusion is not empty.** The reference block fits on its `field` spans from row 120,278 and column 126,071, and for every base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`), and every `n < q`, there are an initial state and witnesses of a run on the schedule of `n` steps whose claim with the final proof `rProveDirectAt`, on every choice of lattice layouts, the clear direct close of deployed variant R with 10 children accepts on Poseidon2. |
+| `V1RDirectCloseNonVacuousTenAt` | `v1RDirectCloseNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext |  | `2ee63a667335f07d` | The statement of `V1RDirectCloseNonVacuousTen` at a parameter list, a seed and any five tags. |
+| `V1RDirectCloseSoundTen` | `v1RDirectCloseSoundTen` | choice, Quot.sound, propext |  | `646604153e452f12` | **Knowledge soundness of the ideal direct close of variant R with 10 children**, in the random permutation model of the certificates and of the spot-check deciders. |
+| `V1RDirectCloseSoundTenAt` | `v1RDirectCloseSoundTenAt`, for its parameters | choice, Quot.sound, propext |  | `3ffc28b51e42291f` | The statement of `V1RDirectCloseSoundTen` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRDirectCloseTransfer`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseTransferGives` | `v1RDirectCloseTransferGives` | choice, Quot.sound, propext |  | `24b8e99fc83fd131` | **What the open proposition of the direct close buys at the deployed instance: exactly `0 ≤ ε`, `V1RDirectCloseDeployedHonest` and `V1RDirectCloseDeployedKnowledgeSoundStatement`.** For every base list, every block that fits from row 120,278, every encoding of claims, bound on the steps, pair of machine profiles and error, `OpenSecurity.two_slot_direct_close_transfer` at the deployed v1 instance of variant R with nine children and the deciders `v1Deciders` holds if and only if the error is not negative, the adversary's class holds an honest machine and `V1RDirectCloseDeployedKnowledgeSoundStatement` holds. |
+| `V1RDirectCloseTransferPremises` | `v1RDirectCloseTransferPremises` | choice, Quot.sound, propext |  | `491d2e0c3b92431a` | **The seven hypotheses of `OpenSecurity.two_slot_direct_close_transfer` and the soundness of the compiled steps that it states hold together at the deployed v1 instance of variant R** with nine children, for every base list and every block that fits from row 120,278, with the one error `rStepError` for the compiled steps of all seeds. |
+
+## `tests.V1R.TwoSlotRDirectCloseTransferTen`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseTransferGivesTen` | `v1RDirectCloseTransferGivesTen` | choice, Quot.sound, propext |  | `a28ddfe048fc0960` | **What the open proposition of the direct close buys at the deployed instance: exactly `0 ≤ ε`, `V1RDirectCloseDeployedHonestTen` and `V1RDirectCloseDeployedKnowledgeSoundStatementTen`.** For every base list, every block that fits from row 120,278, every encoding of claims, bound on the steps, pair of machine profiles and error, `OpenSecurity.two_slot_direct_close_transfer` at the deployed v1 instance of variant R with ten children and the deciders `v1Deciders` holds if and only if the error is not negative, the adversary's class holds an honest machine and `V1RDirectCloseDeployedKnowledgeSoundStatementTen` holds. |
+| `V1RDirectCloseTransferPremisesTen` | `v1RDirectCloseTransferPremisesTen` | choice, Quot.sound, propext |  | `f317fb28a14e110b` | **The seven hypotheses of `OpenSecurity.two_slot_direct_close_transfer` and the soundness of the compiled steps that it states hold together at the deployed v1 instance of variant R** with ten children, for every base list and every block that fits from row 120,278, with the one error `rStepError` for the compiled steps of all seeds. |
+
+## `tests.V1R.TwoSlotRDirectCloseVerifier`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseVerifier` | `v1RDirectCloseVerifier` | choice, Quot.sound, propext |  | `8338d2a9bebf80c7` | **One clear verification of the direct close of variant R with 9 children makes at most 1,403,359 permutation calls, and an accepted final proof holds at most 287,366,797 elements of `ℤ_q`**, on every claim of any number of steps: `RDirectCloseVerifier` at 9 children, which also states that the counted computation is the verifier `DirectCloseAccepts` and lists what the count leaves out. |
+| `V1RDirectCloseVerifierTen` | `v1RDirectCloseVerifierTen` | choice, Quot.sound, propext |  | `027e619d24c4c876` | **The same with 10 children**: neither number reads the number of children. |
+
+## `tests.V1R.TwoSlotRExplicitTen`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RCompleteExplicitNonVacuousTen` | `v1RCompleteExplicitNonVacuousTen` | choice, Quot.sound, propext |  | `0d498e5fbb5cccdc` | **The hypotheses of `V1RCompleteExplicitTen` hold together and its conclusion is not empty.** The reference block fits on its `field` spans from row 120,278 and column 126,071, and for every base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`), and every `n < q`, there are an initial state and witnesses of a run on the schedule of `n` steps whose claim with the final proof `rProveAt`, on every choice of lattice layouts, the deployed final verifier of variant R with 10 children accepts on Poseidon2. |
+| `V1RCompleteExplicitNonVacuousTenAt` | `v1RCompleteExplicitNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext |  | `c22d943f3ca553bd` | The statement of `V1RCompleteExplicitNonVacuousTen` at a parameter list, a seed and any five tags. |
+| `V1RCompleteExplicitTen` | `v1RCompleteExplicitTen` | choice, Quot.sound, propext |  | `4188ed5e8bbcd097` | **Completeness of deployed variant R with 10 children on Poseidon2, for the honest prover as a function.** The instance is that of `V1RCompleteTen`. |
+| `V1RCompleteExplicitTenAt` | `v1RCompleteExplicitTenAt`, for its parameters | choice, Quot.sound, propext |  | `ab25499320ac2a3c` | The statement of `V1RCompleteExplicitTen` at a parameter list, a seed and any five tags. |
+| `V1RIdealCompleteExplicitTen` | `v1RIdealCompleteExplicitTen` | choice, Quot.sound, propext |  | `2657fe64526b3aad` | **The ideal final verifier of variant R with 10 children accepts the honest prover as a function, on every function on the sponge's states**, so on every permutation. |
+| `V1RIdealCompleteExplicitTenAt` | `v1RIdealCompleteExplicitTenAt`, for its parameters | choice, Quot.sound, propext |  | `34b52ac1436010b3` | The statement of `V1RIdealCompleteExplicitTen` at a parameter list, a seed and any five tags. |
+| `V1RIdealExplicitNonVacuousTen` | `v1RIdealExplicitNonVacuousTen` | choice, Quot.sound, propext |  | `8ac3c7213de970b0` | **The hypotheses of `V1RIdealCompleteExplicitTen` hold together and its conclusion is not empty.** The reference block fits the ideal circuits on its `field` spans from row 120,278 and column 126,071. |
+| `V1RIdealExplicitNonVacuousTenAt` | `v1RIdealExplicitNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext |  | `1d7d3ff571632d26` | The statement of `V1RIdealExplicitNonVacuousTen` at a parameter list, a seed and any five tags. |
+| `V1RIdealHonestExtractsTen` | `v1RIdealHonestExtractsTen` | choice, Quot.sound, propext |  | `dcbf6b88fe6775a0` | **`V1RIdealSoundTen` at the honest adversary: on all but a `2^-54` share of the permutations the extractor returns a run on the schedule or a collision of a fixed sponge, and the verifier accepts on all of them.** For every base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`) there are an initial state and witnesses of a run on the schedule of 66 steps of the reference application such that, for every choice of lattice layouts, there is one computation `A` of at most 6,644,395,846,137 queries for which * on every permutation `σ`, `A` returns the claim of the honest prover as a function, `rProveIdealAt` on `σ`, for that run, as the computation of `V1RIdealHonestTen` does; * on every `σ` the ideal final verifier accepts that claim at the bound of `2^49` exported certificates a kind; * the permutations on which the extractor of `V1RIdealSoundTen`, on the trace of `A` and the verifier, returns neither the witnesses of a run on the schedule nor a collision of a fixed sponge are at most an `rIdealError` share at `A`'s and the verifier's queries, which is below `2^-54`. |
+| `V1RIdealHonestExtractsTenAt` | `v1RIdealHonestExtractsTenAt`, for its parameters | choice, Quot.sound, propext |  | `8c70f508fe4bdf46` | The statement of `V1RIdealHonestExtractsTen` at a parameter list, a seed and any five tags. |
+| `V1RIdealHonestRunTen` | `v1RIdealHonestRunTen` | choice, Quot.sound, propext |  | `37ea3a02c0d41e75` | **`V1RIdealSoundTen` at the honest adversary: the extractor returns the honest run itself, or a collision of a fixed sponge, on all but a `2^-54` share of the permutations.** For every base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`) there are an initial state `z0` and the witnesses `ωs` of a run on the schedule of 66 steps of the reference application, with ten children, such that * `ωs` is the only run on the schedule of 66 steps from `z0`: the reference block has one valid witness at each state (`chainApp_witness_unique`), so every list of 66 witnesses that is valid from `z0` is `ωs`, with the same witness, the same state before and the same state after at each step; * for every choice of lattice layouts, one computation `A` of at most 6,644,395,846,137 queries returns the honest claim of that run on every permutation `σ` and the ideal final verifier accepts it on every `σ`, as in `V1RIdealHonestExtractsTen`; * on every `σ` on which the outcome of the extractor of `V1RIdealSoundTen` is valid for the claim, the outcome is the list `ωs` itself or a collision of a fixed sponge; * the permutations on which the outcome is neither `ωs` nor such a collision are at most an `rIdealError` share at the queries of `A` and the verifier, which is below `2^-54`. |
+| `V1RIdealHonestRunTenAt` | `v1RIdealHonestRunTenAt`, for its parameters | choice, Quot.sound, propext |  | `95db9bde0932c2f6` | The statement of `V1RIdealHonestRunTen` at a parameter list, a seed and any five tags. |
+| `V1RIdealHonestTen` | `v1RIdealHonestTen` | choice, Quot.sound, propext |  | `f61dd92693d70d9a` | **An adversary of `V1RIdealSoundTen` within its query bound whose claim the ideal final verifier accepts on every permutation.** For every base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`) there are an initial state and witnesses of a run on the schedule of 66 steps of the reference application such that, for every choice of lattice layouts, there is a computation `A` of the type that `V1RIdealSoundTen` quantifies over, with forward and backward queries to the permutation, such that * `A` makes at most 6,644,395,846,137 queries, which is below `2^43` and so within `2^64`; * on every permutation `σ` of the sponge's states, `A` returns the claim of the honest prover as a function, `rProveIdealAt` on `σ`, for that run; * on every `σ` the ideal final verifier of variant R with 10 children accepts that claim at the bound of `2^49` exported certificates a kind; * on every `σ` the claim's proof holds one exported certificate of the light kind, over the 65 step instances of the first 65 steps, and none of the refresh kind. |
+| `V1RIdealHonestTenAt` | `v1RIdealHonestTenAt`, for its parameters | choice, Quot.sound, propext |  | `d8a5133553f4d501` | The statement of `V1RIdealHonestTen` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRFinalAlignedCodes`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1AlignedCanonicalCodes` | `v1AlignedCanonicalCodes` | choice, Quot.sound, propext | setup | `7222578e0be02e72` | **What makes the codes of the register's game canonical.** At every base list, block, shape, aligned map and seed, with `K` the codes of the nodes: * a sized move is read back from its code; * two lists of sized events with one view are equal; * a position's code has at most `138 (2^35 + 130) + 1` bits, an event's and a move's are that and a constant more, and a view of `n` events has at most `n` events' bits; * the view of no event is the empty string, and the view of a list is its events' codes in order, so the view holds the events and nothing of a later move; * every sized move is read by the decoder. |
+
+## `tests.V1R.TwoSlotRFinalFreeCodes`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1FreeCanonicalCodes` | `v1FreeCanonicalCodes` | choice, Quot.sound, propext | setup | `496775e691d2bd14` | **What makes the codes of the register's game canonical.** At every base list, block, shape, aligned map and seed, with `K` the codes of the nodes: * a sized move is read back from its code; * two lists of sized events with one view are equal; * a position's code has at most `138 (2^35 + 2^34 + 1092) + 1` bits, an event's and a move's are that and a constant more, and a view of `n` events has at most `n` events' bits; * the view of no event is the empty string, and the view of a list is its events' codes in order, so the view holds the events and nothing of a later move; * every sized move is read by the decoder. |
+
+## `tests.V1R.TwoSlotRFreeTableGameTransfer`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RFreeTableGameTransferGives` | `v1RFreeTableGameTransferGives` | choice, Quot.sound, propext | setup | `c3d209ce274d65f3` | **What the open proposition of the table game on any first table says at the deployed instance, and where it fails.** For every base list, every block that fits from row 120,278, every shape of the register, every aligned map and profile, at the canonical codes: * the register's draws fit `2^−119` at every seed; * `V1RFreeTableGameTransfer` at an error `ε` holds if and only if `ε` is not negative, the class holds an honest family (`TableGameHonest`) and the bound holds (`TableGameSound`), and that bound is the one that `v1_free_final_composition` takes at these codes; * where the class holds an honest family, it holds at the error 1; * at a profile with no control it is false at every error; * at an error with a negative value it is false; * some family of provers with no tape and one restoration is printed within no profile. |
+
+## `tests.V1R.TwoSlotRHonest`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RCompleteExplicitNonVacuous` | `v1RCompleteExplicitNonVacuous` | choice, Quot.sound, propext |  | `71d02bc92a2d6e01` | **The hypotheses of `V1RCompleteExplicit` hold together and its conclusion is not empty.** The reference block fits on its `field` spans from row 120,278 and column 126,071, and for every base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`), and every `n < q`, there are an initial state and witnesses of a run on the schedule of `n` steps whose claim with the final proof `rProve`, on every choice of lattice layouts, the deployed final verifier of variant R with 9 children accepts on Poseidon2. |
+| `V1RCompleteExplicitNonVacuousAt` | `v1RCompleteExplicitNonVacuousAt`, for its parameters | choice, Quot.sound, propext |  | `f232766d8059a7f0` | The statement of `V1RCompleteExplicitNonVacuous` at a parameter list, a seed and any five tags. |
+| `V1RIdealExplicitNonVacuous` | `v1RIdealExplicitNonVacuous` | choice, Quot.sound, propext |  | `58439ecbc0eb41bb` | **The hypotheses of `V1RIdealCompleteExplicit` hold together and its conclusion is not empty.** The reference block fits the ideal circuits on its `field` spans from row 120,278 and column 126,071. |
+| `V1RIdealExplicitNonVacuousAt` | `v1RIdealExplicitNonVacuousAt`, for its parameters | choice, Quot.sound, propext |  | `e82eaf7c97075a91` | The statement of `V1RIdealExplicitNonVacuous` at a parameter list, a seed and any five tags. |
+| `V1RIdealHonest` | `v1RIdealHonest` | choice, Quot.sound, propext |  | `8f26934ecd8d28ca` | **An adversary of `V1RIdealSound` within its query bound whose claim the ideal final verifier accepts on every permutation.** For every base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`) there are an initial state and witnesses of a run on the schedule of 66 steps of the reference application such that, for every choice of lattice layouts, there is a computation `A` of the type that `V1RIdealSound` quantifies over, with forward and backward queries to the permutation, such that * `A` makes at most 6,644,395,846,137 queries, which is below `2^43` and so within `2^64`; * on every permutation `σ` of the sponge's states, `A` returns the claim of the honest prover as a function, `rProveIdeal` on `σ`, for that run; * on every `σ` the ideal final verifier of variant R with 9 children accepts that claim at the bound of `2^49` exported certificates a kind, so the acceptance event of `V1RIdealSound` for `A` is every permutation; * on every `σ` the claim's proof holds one exported certificate of the light kind, over the 65 step instances of the first 65 steps, and none of the refresh kind. |
+| `V1RIdealHonestAt` | `v1RIdealHonestAt`, for its parameters | choice, Quot.sound, propext |  | `3a7d1b2e6b6d3350` | The statement of `V1RIdealHonest` at a parameter list, a seed and any five tags. |
+| `V1RIdealHonestExtracts` | `v1RIdealHonestExtracts` | choice, Quot.sound, propext |  | `04679c150180161b` | **`V1RIdealSound` at the honest adversary: on all but a `2^-54` share of the permutations the extractor returns a run on the schedule or a collision of a fixed sponge, and the verifier accepts on all of them.** For every base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`) there are an initial state and witnesses of a run on the schedule of 66 steps of the reference application such that, for every choice of lattice layouts, there is one computation `A` of at most 6,644,395,846,137 queries for which * on every permutation `σ`, `A` returns the claim of the honest prover as a function, `rProveIdeal` on `σ`, for that run, as the computation of `V1RIdealHonest` does; * on every `σ` the ideal final verifier accepts that claim at the bound of `2^49` exported certificates a kind; * the permutations on which the extractor of `V1RIdealSound`, on the trace of `A` and the verifier, returns neither the witnesses of a run on the schedule nor a collision of a fixed sponge are at most an `rIdealError` share at `A`'s and the verifier's queries, which is below `2^-54`. |
+| `V1RIdealHonestExtractsAt` | `v1RIdealHonestExtractsAt`, for its parameters | choice, Quot.sound, propext |  | `2b5d37831d0e7d19` | The statement of `V1RIdealHonestExtracts` at a parameter list, a seed and any five tags. |
+| `V1RIdealHonestRun` | `v1RIdealHonestRun` | choice, Quot.sound, propext |  | `f819412d602831f0` | **`V1RIdealSound` at the honest adversary: the extractor returns the honest run itself, or a collision of a fixed sponge, on all but a `2^-54` share of the permutations.** For every base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`) there are an initial state `z0` and the witnesses `ωs` of a run on the schedule of 66 steps of the reference application, with nine children, such that * `ωs` is the only run on the schedule of 66 steps from `z0`: the reference block has one valid witness at each state (`chainApp_witness_unique`), so every list of 66 witnesses that is valid from `z0` is `ωs`, with the same witness, the same state before and the same state after at each step; * for every choice of lattice layouts, one computation `A` of at most 6,644,395,846,137 queries returns the honest claim of that run on every permutation `σ` and the ideal final verifier accepts it on every `σ`, as in `V1RIdealHonestExtracts`; * on every `σ` on which the outcome of the extractor of `V1RIdealSound` is valid for the claim, the outcome is the list `ωs` itself or a collision of a fixed sponge; * the permutations on which the outcome is neither `ωs` nor such a collision are at most an `rIdealError` share at the queries of `A` and the verifier, which is below `2^-54`. |
+| `V1RIdealHonestRunAt` | `v1RIdealHonestRunAt`, for its parameters | choice, Quot.sound, propext |  | `4c0890588d04d2e2` | The statement of `V1RIdealHonestRun` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRHonestExact`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RIdealHonestExact` | `v1RIdealHonestExact` | choice, Quot.sound, propext |  | `a93eec2e6fae045f` | **`V1RIdealSound` at an honest adversary: the extractor returns the honest run itself on all but a `2^-54` share of the permutations.** For every base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`) there are an initial state `z0` and the witnesses `ωs` of a run on the schedule of 66 steps of the reference application, with nine children, such that for every choice of lattice layouts there is one computation `A` for which * `A` makes at most 6,681,329,932,689 queries; * on every permutation `σ` it returns the honest claim of that run, with the final proof `rProveIdeal` on `σ`, and the ideal final verifier accepts that claim at the bound of `2^49` exported certificates a kind; * the permutations on which the extractor of `V1RIdealSound`, on the trace of `A` and the verifier, returns anything other than the list `ωs` are at most an `rIdealError` share at the queries of `A` and the verifier, which is below `2^-54`. |
+| `V1RIdealHonestExactAt` | `v1RIdealHonestExactAt`, for its parameters | choice, Quot.sound, propext |  | `40b166c6f789c6df` | The statement of `V1RIdealHonestExact` at a parameter list, a seed and any five tags. |
+| `V1RIdealHonestExactTen` | `v1RIdealHonestExactTen` | choice, Quot.sound, propext |  | `72c3e4c9c5be16af` | **`V1RIdealSoundTen` at an honest adversary: the extractor returns the honest run itself on all but a `2^-54` share of the permutations.** For every base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`) there are an initial state `z0` and the witnesses `ωs` of a run on the schedule of 66 steps of the reference application, with ten children, such that for every choice of lattice layouts there is one computation `A` for which * `A` makes at most 6,681,329,932,689 queries; * on every permutation `σ` it returns the honest claim of that run, with the final proof `rProveIdeal` on `σ`, and the ideal final verifier accepts that claim at the bound of `2^49` exported certificates a kind; * the permutations on which the extractor of `V1RIdealSoundTen`, on the trace of `A` and the verifier, returns anything other than the list `ωs` are at most an `rIdealError` share at the queries of `A` and the verifier, which is below `2^-54`. |
+| `V1RIdealHonestExactTenAt` | `v1RIdealHonestExactTenAt`, for its parameters | choice, Quot.sound, propext |  | `614927fe8b25707b` | The statement of `V1RIdealHonestExactTen` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRIdealRun`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RIdealApplicationNonVacuous` | `v1RIdealApplicationNonVacuous` | choice, Quot.sound, propext |  | `4660cdc7fdf991ee` | **`V1RIdealApplicationSound` is not empty on a run with a rest.** For every base list, seed, circuits and lane words, at the deployed words and tags, and every permutation `σ`, there is a valid run of 66 steps of the reference application whose run on the schedule holds a rest: its length less its refresh steps is 66 and it has at least one refresh step. |
+| `V1RIdealApplicationNonVacuousAt` | `v1RIdealApplicationNonVacuousAt`, for its parameters | choice, Quot.sound, propext |  | `231f0ec05a69de18` | The statement of `V1RIdealApplicationNonVacuous` at a parameter list, a seed and any five tags. |
+| `V1RIdealApplicationSound` | `v1RIdealApplicationSound` | choice, Quot.sound, propext |  | `75267a927eab16fe` | **The ideal scheme of variant R with 9 children extracts the application's own run or a collision of a fixed sponge, except on a share below `2^-54`.** Under the hypotheses of `V1RIdealSound`, with a block whose rows from row 120,278 end within `2^26`, for every `ε` that bounds the share of the permutations on which the verifier accepts and the extractor returns a collision of a fixed sponge: the share on which the verifier accepts a claim of `n` steps and the extraction is not `IsApplicationRun` is at most `rIdealError + ε`, and `rIdealError` is below `2^-54` (`V1RIdealSound`). |
+| `V1RIdealApplicationSoundAt` | `v1RIdealApplicationSoundAt`, for its parameters | choice, Quot.sound, propext |  | `869390cb4ae748b3` | The statement of `V1RIdealApplicationSound` at a parameter list, a seed and any five tags. |
+| `V1RIdealComplete` | `v1RIdealComplete` | choice, Quot.sound, propext |  | `03c3dc9a7234085b` | **The ideal final verifier of variant R with 9 children accepts the honest prover on every function on the sponge's states**, so on every permutation. |
+| `V1RIdealCompleteAt` | `v1RIdealCompleteAt`, for its parameters | choice, Quot.sound, propext |  | `c1dbc4ae02521799` | The statement of `V1RIdealComplete` at a parameter list, a seed and any five tags. |
+| `V1RIdealNonVacuous` | `v1RIdealNonVacuous` | choice, Quot.sound, propext |  | `5701d29f852e8325` | **The hypotheses of `V1RIdealSound` hold together and its acceptance event is not empty.** The reference block fits the ideal circuits on its `field` spans from row 120,278 and column 126,071, and for every base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`), every permutation `σ` of the sponge's states and every `n ≤ 65 · 2^49`, the ideal final verifier of variant R with 9 children accepts on `σ`, at the bound of `2^49` exported certificates a kind, the claim of the honest prover of `V1RIdealComplete` for a run on the schedule of `n` steps, which the statement names with its initial state and witnesses, on every choice of lattice layouts. |
+| `V1RIdealNonVacuousAt` | `v1RIdealNonVacuousAt`, for its parameters | choice, Quot.sound, propext |  | `9336c19027cdfad6` | The statement of `V1RIdealNonVacuous` at a parameter list, a seed and any five tags. |
+| `V1RIdealSound` | `v1RIdealSound` | choice, Quot.sound, propext |  | `293c2d82ea5b01ab` | **Knowledge soundness of the ideal scheme of variant R with 9 children**, in the random permutation model of the certificates. |
+| `V1RIdealSoundAt` | `v1RIdealSoundAt`, for its parameters | choice, Quot.sound, propext |  | `75287b2bf09d8258` | The statement of `V1RIdealSound` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRIdealTen`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RIdealCompleteTen` | `v1RIdealCompleteTen` | choice, Quot.sound, propext |  | `523716ea82d18c06` | **The ideal final verifier of variant R with 10 children accepts the honest prover on every function on the sponge's states**, so on every permutation. |
+| `V1RIdealCompleteTenAt` | `v1RIdealCompleteTenAt`, for its parameters | choice, Quot.sound, propext |  | `3b3b47d548f9a9bd` | The statement of `V1RIdealCompleteTen` at a parameter list, a seed and any five tags. |
+| `V1RIdealNonVacuousTen` | `v1RIdealNonVacuousTen` | choice, Quot.sound, propext |  | `ceab01bf4330a889` | **The hypotheses of `V1RIdealSoundTen` hold together and its acceptance event is not empty.** The reference block fits the ideal circuits on its `field` spans from row 120,278 and column 126,071, and for every base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`), every permutation `σ` of the sponge's states and every `n ≤ 65 · 2^49`, the ideal final verifier of variant R with 10 children accepts on `σ`, at the bound of `2^49` exported certificates a kind, the claim of the honest prover of `V1RIdealCompleteTen` for a run on the schedule of `n` steps, which the statement names with its initial state and witnesses, on every choice of lattice layouts. |
+| `V1RIdealNonVacuousTenAt` | `v1RIdealNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext |  | `3689bea2440a5b4c` | The statement of `V1RIdealNonVacuousTen` at a parameter list, a seed and any five tags. |
+| `V1RIdealSoundTen` | `v1RIdealSoundTen` | choice, Quot.sound, propext |  | `d08db9af85fdc0ea` | **Knowledge soundness of the ideal scheme of variant R with 10 children**, in the random permutation model of the certificates. |
+| `V1RIdealSoundTenAt` | `v1RIdealSoundTenAt`, for its parameters | choice, Quot.sound, propext |  | `1d2fe3ab40f6f8cb` | The statement of `V1RIdealSoundTen` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRNonVacuity`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RCompleteNonVacuous` | `v1RCompleteNonVacuous` | choice, Quot.sound, propext |  | `3a521138c90cb0f2` | **The hypotheses of `V1RComplete` hold together and its conclusion is not empty.** The reference block fits on its `field` spans from row 120,278 and column 126,071, and for every base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`), and every `n < q`, the deployed final verifier of variant R with 9 children accepts on Poseidon2 the claim of the honest prover of `V1RComplete` for a run on the schedule of `n` steps, which the statement names with its initial state and witnesses, on every choice of lattice layouts. |
+| `V1RCompleteNonVacuousAt` | `v1RCompleteNonVacuousAt`, for its parameters | choice, Quot.sound, propext |  | `337f66187b9af847` | The statement of `V1RCompleteNonVacuous` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotROpenAttacks`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1ROpenAttacksRefuted` | `v1ROpenAttacksRefuted` | choice, Quot.sound, propext |  | `c4c49e03f6018bac` | **The three open propositions with hypotheses on the instance are false at the audit's parameters, at the deployed v1 instance of variant R.** For every base list, circuits, block that fits from row 120,278, layouts and lane words, with `v1Instance` and `v1Scheme` as the family that a seed keys: * `two_slot_ideal_sponge_collision` is false at an adversary's profile with no control at every bound, and at every profile at a negative bound; * `two_slot_recursion_transfer` and `two_slot_direct_close_transfer`, at every error `err` of the compiled steps, are false at an adversary's profile with no control at every `ε`, at every profile at a negative `ε`, and at every profile and `ε` where the compiled step of some seed and kind is not sound within `err`. |
+
+## `tests.V1R.TwoSlotRProverExplicit`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RCompleteExplicit` | `v1RCompleteExplicit` | choice, Quot.sound, propext |  | `e82c63039c116ef3` | **Completeness of deployed variant R with 9 children on Poseidon2, for the honest prover as a function.** The instance is that of `V1RComplete`. |
+| `V1RCompleteExplicitAt` | `v1RCompleteExplicitAt`, for its parameters | choice, Quot.sound, propext |  | `7f3e6bd5182badfa` | The statement of `V1RCompleteExplicit` at a parameter list, a seed and any five tags. |
+| `V1RIdealCompleteExplicit` | `v1RIdealCompleteExplicit` | choice, Quot.sound, propext |  | `bebcaec354083189` | **The ideal final verifier of variant R with 9 children accepts the honest prover as a function, on every function on the sponge's states**, so on every permutation. |
+| `V1RIdealCompleteExplicitAt` | `v1RIdealCompleteExplicitAt`, for its parameters | choice, Quot.sound, propext |  | `2340b15bbad5eda0` | The statement of `V1RIdealCompleteExplicit` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRRun`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RBridge` | `v1RBridge` | choice, Quot.sound, propext |  | `cfcf955f1af96494` | **The certificate-checking final verifier on the deployed scheme with 9 children, at Poseidon2.** The verifier `VariantR.IdealAccepts` reads, beside a deployed final proof, the certificates of the refresh steps in full. |
+| `V1RBridgeAt` | `v1RBridgeAt`, for its parameters | choice, Quot.sound, propext |  | `8476039cefa39924` | The statement of `V1RBridge` at a parameter list, a seed and any five tags. |
+| `V1RComplete` | `v1RComplete` | choice, Quot.sound, propext |  | `75e9797647624d60` | **Completeness of deployed variant R with 9 children on Poseidon2.** The instance is rank 17, a key of `2^20` ring elements, `2^26` rows, `2^21` columns, a cap of 64 and certificates of `rCompiled` over `RField`; the step circuits are the deployed ones, whose refresh circuit verifies a certificate on Poseidon2. |
+| `V1RCompleteAt` | `v1RCompleteAt`, for its parameters | choice, Quot.sound, propext |  | `5ffd399a34dc84fd` | The statement of `V1RComplete` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRSlotCompression`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RSlotCompression` | `v1RSlotCompression` | choice, Quot.sound, propext | Akita | `63df613f3c20ce61` | **The compressed slot check of variant R with 9 children**: each slot's table bound is at most `9472`, and the argument's error is at most `2^−121`. |
+| `V1RSlotCompressionTen` | `v1RSlotCompressionTen` | choice, Quot.sound, propext | Akita | `9cff0dd92787c80e` | **The compressed slot check of variant R with 10 children**: each slot's table bound is at most `9600`, and the argument's error is at most `2^−121`. |
+
+## `tests.V1R.TwoSlotRSlotCompressionRun`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RSlotCompressionRun` | `v1RSlotCompressionRun` | choice, Quot.sound, propext | Akita | `b31c5ad3bd3b4533` | **The running compressed final verifier of variant R with 9 children.** |
+| `V1RSlotCompressionRunTen` | `v1RSlotCompressionRunTen` | choice, Quot.sound, propext | Akita | `a66b5d046bb9ed9a` | **The running compressed final verifier of variant R with 10 children.** |
+
+## `tests.V1R.TwoSlotRSteps`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `RDeployedComplete` | `rDeployedComplete` | choice, Quot.sound, propext |  | `15ad7ba6a93b444e` | **Both deployed step circuits of variant R with 9 children are complete for their layouts**, on the span layouts `rLays`, for every block that fits the light circuit with its spans, from row 120,278 and column 126,071; the refresh circuit holds the rest block (`rRestFits_nine`): every input and output that a kind's circuit binds, with an iteration `i` such that `i + 1 < q`, at the base step or at a step whose fold the schedule selects with the circuit's kind, and for a refresh circuit past the base step with an exported statement that has a certificate that the compiled verifier accepts on Poseidon2 (`VariantR.StepComplete`), is written as an assignment with `1` in column `0` that satisfies the CCS and that the lane layout encodes. |
+| `RDeployedCompleteAt` | `rDeployedCompleteAt`, for its parameters | choice, Quot.sound, propext |  | `957c63995170f144` | The statement of `RDeployedComplete` at a parameter list, a seed and any five tags. |
+| `RDeployedSound` | `rDeployedSound` | choice, Quot.sound, propext |  | `d0048e23b1b080b2` | **Both deployed step circuits of variant R with 9 children are sound for their layouts**, under any lane layouts, for every block whose rows from row 120,278 end within `2^26`, the light circuit's first block row; the refresh circuit holds the rest block, so nothing is asked of the block there (`VariantR.StepSound`): every assignment with the constant `1` in column `0` that satisfies a kind's CCS reads as an input and output that the circuit binds, with an iteration `i` such that `i + 1 < q`. |
+| `RDeployedSoundAt` | `rDeployedSoundAt`, for its parameters | choice, Quot.sound, propext |  | `8dd16585b880f597` | The statement of `RDeployedSound` at a parameter list, a seed and any five tags. |
+| `RRestFits` | `rIdealRestFits`, at an instance | choice, Quot.sound, propext |  | `f76bcb168ec1e58a` | **A refresh circuit of `rows` rows whose columns end at `fin` holds the rest block**: the rest's 4 rows end within `2^26`, the circuit's columns within `2^21`, and the span layout with no span takes at most the key's `2^20` elements. |
+| `RRestFits` | `rIdealRestFits_ten`, at an instance | choice, Quot.sound, propext |  | `f76bcb168ec1e58a` | **A refresh circuit of `rows` rows whose columns end at `fin` holds the rest block**: the rest's 4 rows end within `2^26`, the circuit's columns within `2^21`, and the span layout with no span takes at most the key's `2^20` elements. |
+
+## `tests.V1R.TwoSlotRTagSeparation`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RTagSeparation` | `v1RTagSeparation` | choice, Quot.sound, propext |  | `e6e1f4d817c87a02` | **The certificates' capacities of variant R are separated at the deployed instance.** Take any base list and seed, either number of children, any circuits, block, update of the side state, lane layouts and lane words, at the parameter words `rWords` and their certificate tags. |
+
+## `tests.V1R.TwoSlotRTen`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `RDeployedCompleteTen` | `rDeployedCompleteTen` | choice, Quot.sound, propext |  | `0308087dd8768ff1` | **Both deployed step circuits of variant R with 10 children are complete for their layouts**, on the span layouts `rLaysTen`, for every block that fits with its spans from row 120,278 and column 126,071: every input and output that a kind's circuit binds, with an iteration `i` such that `i + 1 < q`, at the base step or at a step whose fold the schedule selects with the circuit's kind, and for a refresh circuit past the base step with an exported statement that has a certificate that the compiled verifier accepts on Poseidon2 (`VariantR.StepComplete`), is written as an assignment with `1` in column `0` that satisfies the CCS and that the lane layout encodes. |
+| `RDeployedCompleteTenAt` | `rDeployedCompleteTenAt`, for its parameters | choice, Quot.sound, propext |  | `8d12cf33554df642` | The statement of `RDeployedCompleteTen` at a parameter list, a seed and any five tags. |
+| `RDeployedSoundTen` | `rDeployedSoundTen` | choice, Quot.sound, propext |  | `3eca050559e2b847` | **Both deployed step circuits of variant R with 10 children are sound for their layouts**, under any lane layouts, for every block whose rows from row 120,278 end within `2^26` (`VariantR.StepSound`): every assignment with the constant `1` in column `0` that satisfies a kind's CCS reads as an input and output that the circuit binds, with an iteration `i` such that `i + 1 < q`. |
+| `RDeployedSoundTenAt` | `rDeployedSoundTenAt`, for its parameters | choice, Quot.sound, propext |  | `c02d9a7454f57c87` | The statement of `RDeployedSoundTen` at a parameter list, a seed and any five tags. |
+| `V1RBridgeTen` | `v1RBridgeTen` | choice, Quot.sound, propext |  | `b69983624b1fe9ca` | **The certificate-checking final verifier on the deployed scheme with 10 children, at Poseidon2.** The verifier `VariantR.IdealAccepts` reads, beside a deployed final proof, the certificates of the refresh steps in full. |
+| `V1RBridgeTenAt` | `v1RBridgeTenAt`, for its parameters | choice, Quot.sound, propext |  | `94a4891bf397048e` | The statement of `V1RBridgeTen` at a parameter list, a seed and any five tags. |
+| `V1RCompleteNonVacuousTen` | `v1RCompleteNonVacuousTen` | choice, Quot.sound, propext |  | `b3bb07f6cc0ec4dd` | **The hypotheses of `V1RCompleteTen` hold together and its conclusion is not empty.** The reference block fits on its `field` spans from row 120,278 and column 126,071, and for every base list, seed, circuits and lane words, at the deployed words and tags (`rWords`, `rCertTags`), and every `n < q`, the deployed final verifier of variant R with 10 children accepts on Poseidon2 the claim of the honest prover of `V1RCompleteTen` for a run on the schedule of `n` steps, which the statement names with its initial state and witnesses, on every choice of lattice layouts. |
+| `V1RCompleteNonVacuousTenAt` | `v1RCompleteNonVacuousTenAt`, for its parameters | choice, Quot.sound, propext |  | `2f4dc797cf7cf32e` | The statement of `V1RCompleteNonVacuousTen` at a parameter list, a seed and any five tags. |
+| `V1RCompleteTen` | `v1RCompleteTen` | choice, Quot.sound, propext |  | `11cebc5138de1d1c` | **Completeness of deployed variant R with 10 children on Poseidon2.** The instance is rank 17, a key of `2^20` ring elements, `2^26` rows, `2^21` columns, a cap of 64 and certificates of `rCompiled` over `RField`; the step circuits are the deployed ones, whose refresh circuit verifies a certificate on Poseidon2. |
+| `V1RCompleteTenAt` | `v1RCompleteTenAt`, for its parameters | choice, Quot.sound, propext |  | `a6ccd0b1015d73e6` | The statement of `V1RCompleteTen` at a parameter list, a seed and any five tags. |
+
+## `tests.V1R.TwoSlotRTransferApplication`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RDirectCloseTransferGivesApplication` | `v1RDirectCloseTransferGivesApplication` | choice, Quot.sound, propext | open `two_slot_direct_close_transfer` | `d2985d81d846edc4` | **The open transfer of the direct close of deployed variant R with 9 children gives the application's run.** For every base list, every block that fits from row 120,278, every encoding of claims, bound on the steps, pair of machine profiles and error: if `OpenSecurity.two_slot_direct_close_transfer` holds at the deployed v1 instance of variant R with 9 children, then `V1RDirectCloseDeployedApplicationSound` holds there, with the same extractor and the same error. |
+| `V1RDirectCloseTransferGivesApplicationTen` | `v1RDirectCloseTransferGivesApplicationTen` | choice, Quot.sound, propext | open `two_slot_direct_close_transfer` | `dcd5737d5c3b5b45` | **The open transfer of the direct close of deployed variant R with 10 children gives the application's run.** For every base list, every block that fits from row 120,278, every encoding of claims, bound on the steps, pair of machine profiles and error: if `OpenSecurity.two_slot_direct_close_transfer` holds at the deployed v1 instance of variant R with 10 children, then `V1RDirectCloseDeployedApplicationSoundTen` holds there, with the same extractor and the same error. |
+| `V1RTransferGivesApplication` | `v1RTransferGivesApplication` | choice, Quot.sound, propext | open `two_slot_recursion_transfer` | `816a4584be04e48f` | **The open transfer of the deployed scheme of variant R with 9 children gives the application's run.** For every base list, every block that fits from row 120,278, every encoding of claims, bound on the steps, pair of machine profiles and error: if `OpenSecurity.two_slot_recursion_transfer` holds at the deployed v1 instance of variant R with 9 children, then `V1RDeployedApplicationSound` holds there, with the same extractor and the same error. |
+
+## `tests.V1R.TwoSlotRTransferHonest`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RTransferHonest` | `v1RTransferHonest` | choice, Quot.sound, propext |  | `42e3e952e42143da` | **The classes of the two open propositions of variant R hold an honest machine at the reference block.** For every base list, circuits, lane words, claim encodings and depth, at the deployed v1 instance with the block `chainApp.block` on its `field` spans, some profile admits a machine whose output at every 32-byte seed and tape is honest for the final verifier with tail certificates (`V1RDeployedHonest`), and some profile admits one whose output is honest for the clear direct close (`V1RDirectCloseDeployedHonest`). |
+
+## `tests.V1R.TwoSlotRTransferPremises`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RTransferGives` | `v1RTransferGives` | choice, Quot.sound, propext |  | `40714285a4093c08` | **What the open proposition buys at the deployed instance: exactly `0 ≤ ε`, `V1RDeployedHonest` and `V1RDeployedKnowledgeSound`.** For every base list, every block that fits from row 120,278, every encoding of claims, bound on the steps, pair of machine profiles and error, `OpenSecurity.two_slot_recursion_transfer` at the deployed v1 instance of variant R with nine children holds if and only if the error is not negative, the adversary's class holds an honest machine and `V1RDeployedKnowledgeSound` holds. |
+| `V1RTransferPremises` | `v1RTransferPremises` | choice, Quot.sound, propext |  | `c1614124e337882a` | **The six hypotheses of `OpenSecurity.two_slot_recursion_transfer` and the soundness of the compiled steps that it states hold together at the deployed v1 instance of variant R** with nine children, for every base list and every block that fits from row 120,278, with the one error `rStepError` for the compiled steps of all seeds. |
+
+## `tests.V1R.TwoSlotRVerifier`
+
+| Target | Theorem | Axioms | Assumptions | Fingerprint | Statement |
+|---|---|---|---|---|---|
+| `V1RKeyedVerifierCalls` | `v1RKeyedVerifierCalls` | choice, Quot.sound, propext |  | `b45f8c1fde5670fe` | **One deployed final verification of variant R with 9 children, its key computed, makes at most 129,153,736 permutation calls and the key's**: `RKeyedVerifierCalls` at the total of `V1RVerifierCalls`. |
+| `V1RKeyedVerifierCallsTen` | `v1RKeyedVerifierCallsTen` | choice, Quot.sound, propext |  | `6c05a8a8cee1deff` | **One deployed final verification of variant R with 10 children, its key computed, makes at most 129,153,838 permutation calls and the key's**: `RKeyedVerifierCalls` at the total of `V1RVerifierCallsTen`. |
+| `V1RKeyedVerifierTerms` | `v1RKeyedVerifierTerms` | choice, Quot.sound, propext |  | `163b7db06987b879` | **One deployed final verification of variant R with 9 children, its key computed, makes at most 129,153,736 permutation calls and, for each kind, one for each 12 of 179 elements, three for each term of the kind's rows and its block's, and the kind's layout words, and one**: `RKeyedVerifierTerms` at the total of `V1RVerifierCalls`. |
+| `V1RKeyedVerifierTermsTen` | `v1RKeyedVerifierTermsTen` | choice, Quot.sound, propext |  | `f3231d495c513e26` | **The same with 10 children, at 129,153,838**: `RKeyedVerifierTerms` at the total of `V1RVerifierCallsTen`. |
+| `V1RProofSize` | `v1RProofSize` | choice, Quot.sound, propext |  | `5123e213123df810` | **An accepted deployed final proof of variant R with 9 children holds at most 419,573,410 elements of `ℤ_q`**, whatever the number of steps. |
+| `V1RProofSizeTen` | `v1RProofSizeTen` | choice, Quot.sound, propext |  | `c8db90329a528156` | **An accepted deployed final proof of variant R with 10 children holds at most 419,574,638 elements of `ℤ_q`**, whatever the number of steps. |
+| `V1RVerifierCalls` | `v1RVerifierCalls` | choice, Quot.sound, propext |  | `1f011179e62793a6` | **One deployed final verification of variant R with 9 children makes at most 129,153,736 permutation calls**, on every claim of any number of steps: `RVerifierCalls` with 1,093 calls for the last fold. |
+| `V1RVerifierCallsTen` | `v1RVerifierCallsTen` | choice, Quot.sound, propext |  | `92259b644fc5e9fe` | **One deployed final verification of variant R with 10 children makes at most 129,153,838 permutation calls**: `RVerifierCalls` with 1,195 calls for the last fold. |

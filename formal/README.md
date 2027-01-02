@@ -7,6 +7,13 @@ The [Lean definitions](ProtogaLattice/Spec/) specify v1 of
 including the 100-bit end-to-end target. The [trust guide](../TRUST.md) explains which
 assumptions extend beyond Lean.
 
+The [two-accumulator refresh claims](ProtogaLattice/Claims/README.md#two-accumulator-refresh) cover a
+two-slot schedule, its honest run, a trace reader and a conditional reverse walk. Deployed v1 and
+its fold limit are unchanged, and the extraction obligations are registered as open. The
+[certificate log claims](ProtogaLattice/Claims/README.md#certificate-log-variant-l) prove long runs
+in the random permutation model with a final verifier that checks every certificate and is not
+succinct.
+
 ## Find a proof
 
 Import `ProtogaLattice.Claims` for all [public statements](ProtogaLattice/Claims.lean).

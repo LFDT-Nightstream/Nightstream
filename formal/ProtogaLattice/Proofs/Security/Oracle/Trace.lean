@@ -13,6 +13,8 @@ paper's `h` oracle.
 
 * `OracleComp.trace A O`: the queries and answers of the run on the table `O`, oldest first.
   `known h tr`: the input-output pairs known after the permutation trace `tr`, newest first.
+* `OracleComp.eq_of_mem_trace`, `OracleComp.run_eq_of_trace`: every entry of a trace is a query
+  with the table's answer, and a run depends on the table through the answers of its trace alone.
 * `TraceEscapes esc h tr`: some entry of `tr` that the pairs before it do not answer has its
   answer in its escape set. On a run it is `PermEscapes` (`permEscapes_iff_traceEscapes`), so
   `capCollision_le` bounds the capacity collisions of the trace, the bad event `E` of section 5.6
@@ -89,6 +91,18 @@ theorem eq_of_mem_trace {A : OracleComp T F α} {O : T → F} {e : T × F} (he :
     rcases List.mem_cons.mp he with rfl | he
     · rfl
     · exact ih (O t) he
+
+/-- A run depends on the table through the answers of its trace alone: a table that gives every
+query of the trace on `O` the same answer gives the same result. -/
+theorem run_eq_of_trace {A : OracleComp T F α} {O O' : T → F}
+    (h : ∀ e ∈ A.trace O, O' e.1 = e.2) : A.run O' = A.run O := by
+  induction A with
+  | pure a => rfl
+  | query t k ih =>
+    have ht : O' t = O t := h (t, O t) (List.mem_cons_self ..)
+    show (k (O' t)).run O' = (k (O t)).run O
+    rw [ht]
+    exact ih (O t) fun e he => h e (List.mem_cons_of_mem _ he)
 
 end OracleComp
 

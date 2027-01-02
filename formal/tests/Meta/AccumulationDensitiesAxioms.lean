@@ -1,0 +1,40 @@
+import ProtogaLattice.Proofs.Accumulation.Hash.Sound.ZeroCheck
+import ProtogaLattice.Proofs.Accumulation.Hash.Sound.Fresh
+import ProtogaLattice.Proofs.Accumulation.Hash.Sound.FirstZeroCheck
+import ProtogaLattice.Proofs.Accumulation.Hash.Sound.Shift
+import ProtogaLattice.Proofs.Accumulation.Hash.Sound.SecondZeroCheck
+import tests.Meta.AxiomAudit
+
+/-! # Axiom audit for the stand-alone density lemmas of the hash accumulation step -/
+
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.line_unique
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.card_line_eq_zero_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.density_line_eq_zero_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.foldHead_eq_line
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.card_foldHead_eq_zero_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.density_foldHead_eq_zero_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.card_prefixFold_eq_zero_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.density_prefixFold_eq_zero_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mlFold_listPoint_ne_zero
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.density_mlFold_eq_zero_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.bundle_eq_mlFold
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.rowVal_ne_zero_of_not_sat
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.fresh_zerocheck_density
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.fresh_step
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.firstSummand_cube_eq
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.sum_firstSummand_sub_firstTarget
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.first_zerocheck_iff
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.claimGap_eq_zero_iff
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.claimGap_ne_zero
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.card_first_omega_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.density_first_omega_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.first_zerocheck_density_of_gap
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.first_zerocheck_density
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.card_agree_le_of_lt_card_disagree
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.shift_density
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.shift_density_word
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.shift_density_mlFold
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.second_zerocheck_iff
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.evalGap_ne_zero
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.density_evalGap_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.second_zerocheck_density

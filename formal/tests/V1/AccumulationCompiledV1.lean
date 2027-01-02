@@ -1,0 +1,320 @@
+import ProtogaLattice.Proofs.Accumulation.Hash.Compiled.Target
+import tests.V1.AccumulationSound
+import tests.Meta.AxiomAudit
+
+/-!
+# The compiled accumulation step at v1, counted
+
+Paper: ePrint 2025/753, Construction 10.4 and Theorem 10.3. Decision record:
+`paper/decisions/DR-013-fiat-shamir-assumption.md`, Next item 1. The instance of
+`CompiledStep` at DR-008's sponge of rate 12 and capacity 4 over `q = 2^64 − 59`, with the size
+hypotheses of `compiled_complete`, `compiled_reaches`, `readWord_append_ne_le`,
+`spongeEscapes_le` and `card_squeezeEvent_le` discharged, and the densities of the bad lists
+evaluated in exact rational arithmetic. `tests.V1.AccumulationCompiledSound` evaluates the error
+of `compiled_sound`.
+
+* `v1Compiled`: two trees of arity 3, digests of 4 elements and height 15, the least with
+  `3^h ≥ 2^23` (`v1Compiled_freshLeaves`, `v1TreeHeight_least`), 65 fresh words a leaf, one old
+  accumulator, `v1StepParams`, positions named by `ZMod.val`. `v1Coords`: coordinates of any
+  challenge field of `q^4` elements.
+* Sizes: the head squeeze is 6532 elements in 545 blocks, a round challenge 4 in 1, the mid
+  squeeze 164 in 14 (`v1Compiled_blocks`); `v1Compiled_room` at up to `2^128` queries.
+* Bad lists: `1633 q^6528` of the head's `q^6532` (`v1Compiled_headBound`), `33 + 2^29` of a
+  round's `q^4` (`v1Compiled_roundBound`), `⌊v1MidDensity q^164⌋` of the mid's `q^164`
+  (`v1Compiled_midBound_eq`), 2 of a second round's.
+* Densities: head below `2^-245`, round below `2^-226`, mid between `2^-121` and
+  `3/4 · 2^-120`, second round below `2^-254`. The head's 1,633 draws share one squeeze at a
+  union cost of `1633/q^4`.
+* The verifier calls the permutation at most `⌊(69κ + 467)/12⌋ + 5550` times on every proof
+  (`v1Compiled_verify_queryBound`), 5634 at the `κ = 8` public elements of a step circuit and
+  5686 at `κ = 17` (`v1VerifyCalls_state`, `v1VerifyCalls_rank`): it rejects a proof with a path
+  that does not have height 15 before it hashes a path. A path of the fresh tree costs 21 calls
+  and a path of the accumulators' tree 16 (`v1Compiled_pathCalls`).
+-/
+
+namespace ProtogaLattice.Tests.AccumulationCompiledV1
+
+open Finset ProtogaLattice.RoK ProtogaLattice.RoK.HashTree ProtogaLattice.RoK.Duplex
+  ProtogaLattice.Protocols.HashAccumulation ProtogaLattice.Compression
+  ProtogaLattice.Tests.AccumulationSound
+
+local notation "Q" => ProtogaLattice.Params.v1Modulus
+
+/-- The five capacities of the compiled step: the transcript's, and each tree's two. -/
+structure V1Tags where
+  transcript : Fin 4 → ZMod Q
+  freshLeaf : Fin 4 → ZMod Q
+  freshNode : Fin 4 → ZMod Q
+  accLeaf : Fin 4 → ZMod Q
+  accNode : Fin 4 → ZMod Q
+
+variable (K : Type) [Field K] [Algebra (ZMod Q) K] {κ : ℕ}
+
+/-- Coordinates of a challenge field of `q^4` elements over the v1 field. -/
+noncomputable def v1Coords [Fintype K] (hK : Fintype.card K = Q ^ 4) : K ≃ₗ[ZMod Q] (Fin 4 → ZMod Q) :=
+  (Module.finBasisOfFinrankEq (ZMod Q) K (by
+    have h := Module.card_eq_pow_finrank (K := ZMod Q) (V := K)
+    rw [hK, ZMod.card] at h
+    exact (Nat.pow_right_injective (Fact.out : Nat.Prime Q).two_le h).symm)).equivFun
+
+/-- The compiled step at v1, for a system of `2^25` equations in `2^19` witness variables and
+words on `{0,1}^23`: both trees of arity 3 with digests of 4 elements and height 15, 65 fresh
+words a leaf, one element of `K` a leaf of an accumulator, and positions named by `ZMod.val`. -/
+noncomputable def v1Compiled (S : EquationSystem (ZMod Q) 25 κ (2 ^ 19))
+    (coords : K ≃ₗ[ZMod Q] (Fin 4 → ZMod Q)) (T : V1Tags) :
+    CompiledStep (ZMod Q) K 4 25 κ (2 ^ 19) 23 7 1 123 132 8 where
+  fresh := ⟨3, 65, 4, T.freshLeaf, T.freshNode⟩
+  acc := ⟨3, 4, 4, T.accLeaf, T.accNode⟩
+  step := v1StepParams K S
+  tag := T.transcript
+  freshHeight := 15
+  accHeight := 15
+  coords := coords
+  val := ZMod.val
+
+variable (S : EquationSystem (ZMod Q) 25 κ (2 ^ 19)) (coords : K ≃ₗ[ZMod Q] (Fin 4 → ZMod Q))
+  (T : V1Tags)
+
+theorem v1Compiled_code : (v1Compiled K S coords T).step.code = (v1StepCode.extend K).onCube :=
+  rfl
+
+theorem v1Compiled_freshLeaves :
+    2 ^ 23 ≤ (v1Compiled K S coords T).fresh.arity ^ (v1Compiled K S coords T).freshHeight := by
+  change 2 ^ 23 ≤ 3 ^ 15
+  norm_num
+
+theorem v1Compiled_accLeaves :
+    2 ^ 23 ≤ (v1Compiled K S coords T).acc.arity ^ (v1Compiled K S coords T).accHeight := by
+  change 2 ^ 23 ≤ 3 ^ 15
+  norm_num
+
+/-- A tree of arity 3 and height 14 has fewer than `2^23` leaves, so 15 is the least height. -/
+theorem v1TreeHeight_least : ¬ 2 ^ 23 ≤ 3 ^ 14 := by norm_num
+
+theorem v1Compiled_fresh :
+    0 < (v1Compiled K S coords T).fresh.digest ∧ (v1Compiled K S coords T).fresh.digest ≤ 12 ∧
+      (v1Compiled K S coords T).fresh.arity * (v1Compiled K S coords T).fresh.digest ≤ 12 := by
+  change 0 < 4 ∧ 4 ≤ 12 ∧ 3 * 4 ≤ 12
+  norm_num
+
+theorem v1Compiled_acc :
+    0 < (v1Compiled K S coords T).acc.digest ∧ (v1Compiled K S coords T).acc.digest ≤ 12 ∧
+      (v1Compiled K S coords T).acc.arity * (v1Compiled K S coords T).acc.digest ≤ 12 ∧
+      0 < (v1Compiled K S coords T).acc.width := by
+  change 0 < 4 ∧ 4 ≤ 12 ∧ 3 * 4 ≤ 12 ∧ 0 < 4
+  norm_num
+
+theorem v1Compiled_headSize : (v1Compiled K S coords T).headSize = 6532 := by
+  change (65 * 25 + 7 + 1) * 4 = 6532
+  norm_num
+
+theorem v1Compiled_midSize : (v1Compiled K S coords T).midSize = 164 := rfl
+
+theorem v1Compiled_width : (v1Compiled K S coords T).acc.width = 4 := rfl
+
+theorem v1Compiled_blocks :
+    (v1Compiled K S coords T).headSize ≤ 545 * 12 ∧ (v1Compiled K S coords T).midSize ≤ 14 * 12 ∧
+      (v1Compiled K S coords T).acc.width ≤ 1 * 12 ∧
+      max (v1Compiled K S coords T).headSize
+        (max (v1Compiled K S coords T).midSize (v1Compiled K S coords T).acc.width) ≤ 545 * 12 := by
+  rw [v1Compiled_headSize, v1Compiled_midSize, v1Compiled_width]
+  norm_num
+
+theorem v1Compiled_val :
+    Function.Injective (v1Compiled K S coords T).val ∧
+      ∀ x, (v1Compiled K S coords T).val x < Fintype.card (ZMod Q) :=
+  ⟨ZMod.val_injective Q, fun x => by rw [ZMod.card]; exact ZMod.val_lt x⟩
+
+theorem card_v1Field : Fintype.card (ZMod Q) = Q := ZMod.card Q
+
+theorem card_v1Rate : Fintype.card (Fin 12 → ZMod Q) = Q ^ 12 := by simp
+
+theorem card_v1Capacity : Fintype.card (Fin 4 → ZMod Q) = Q ^ 4 := by simp
+
+theorem card_v1Block : Fintype.card (Block (ZMod Q) 12 4) = Q ^ 16 := by
+  rw [Fintype.card_prod, card_v1Rate, card_v1Capacity, ← pow_add]
+
+omit S T in
+include coords in
+theorem card_v1Challenge [Fintype K] : Fintype.card K = Q ^ 4 := by
+  rw [Fintype.card_congr coords.toEquiv, card_v1Capacity]
+
+/-- The room every counting lemma asks for, at up to `2^128` queries: `N ≤ |R|`
+(`spongeEscapes_le`, `readWord_append_ne_le`), `2 ≤ |C|`, and `N + 545 ≤ |R × C|`
+(`card_squeezeEvent_le` at the longest squeeze). -/
+theorem v1Compiled_room {N : ℕ} (hN : N ≤ 2 ^ 128) :
+    N ≤ Fintype.card (Fin 12 → ZMod Q) ∧ N ≤ Fintype.card (ZMod Q) ^ 12 ∧
+      2 ≤ Fintype.card (Fin 4 → ZMod Q) ∧ 2 ≤ Fintype.card (ZMod Q) ^ 4 ∧
+      N + 545 ≤ Fintype.card (Block (ZMod Q) 12 4) := by
+  have h12 : 2 ^ 128 ≤ Q ^ 12 := by rw [Params.v1Modulus_eq]; norm_num
+  have h4 : 2 ≤ Q ^ 4 := by rw [Params.v1Modulus_eq]; norm_num
+  have h16 : 2 ^ 128 + 545 ≤ Q ^ 16 := by rw [Params.v1Modulus_eq]; norm_num
+  rw [card_v1Rate, card_v1Capacity, card_v1Block, card_v1Field]
+  exact ⟨hN.trans h12, hN.trans h12, h4, h4, by omega⟩
+
+theorem v1Compiled_headBound : (v1Compiled K S coords T).headBound = 1633 * Q ^ 6528 := by
+  rw [CompiledStep.headBound, v1Compiled_headSize, v1Compiled_width, card_v1Field]
+  change (65 * 25 + 7 + 1) * Q ^ (6532 - 4) = 1633 * Q ^ 6528
+  norm_num
+
+section Bounds
+
+variable [Fintype K] [DecidableEq K]
+
+omit [DecidableEq K] in
+theorem v1Compiled_roundBound :
+    (v1Compiled K S coords T).roundBound ((2 : ℚ) ^ 23 / Fintype.card K) = 33 + 2 ^ 29 := by
+  have hK : (0 : ℝ) < Fintype.card K := by exact_mod_cast Fintype.card_pos
+  have hdeg : (v1Compiled K S coords T).step.roundDegree = 33 := rfl
+  have h : ((v1Compiled K S coords T).step.roundDegree / (Fintype.card K : ℝ) +
+      2 ^ (7 - 1) * (((2 : ℚ) ^ 23 / Fintype.card K : ℚ) : ℝ)) * Fintype.card K =
+      ((33 + 2 ^ 29 : ℕ) : ℝ) := by
+    rw [hdeg]
+    push_cast
+    field_simp
+    norm_num
+  rw [CompiledStep.roundBound, h, Nat.floor_natCast]
+
+/-- The density of the bad lists of the mid squeeze: the shift queries' miss
+`((2^23 − e − 1)/2^23)^132` with the index bias `(1 + 2^23/q)^132`, and the `8` points. -/
+def v1MidDensity : ℚ :=
+  (((2 ^ 23 - 3932160 - 1 : ℕ) : ℚ) / (2 ^ 23 : ℕ)) ^ 132 * (1 + (2 : ℚ) ^ 23 / (Q : ℕ)) ^ 132 +
+    8 / (Q ^ 4 : ℕ)
+
+omit [DecidableEq K] in
+theorem v1Compiled_midBound :
+    ((v1Compiled K S coords T).midBound : ℚ) ≤ v1MidDensity * (Q : ℚ) ^ 164 ∧
+      v1MidDensity * (Q : ℚ) ^ 164 < (v1Compiled K S coords T).midBound + 1 := by
+  have hrad : (v1Compiled K S coords T).step.radius = 3932160 := rfl
+  have hcast : ((((2 ^ 23 - (v1Compiled K S coords T).step.radius - 1 : ℕ) : ℝ) / (2 ^ 23 : ℕ)) ^ 132 *
+      (1 + (2 ^ 23 : ℝ) / Fintype.card (ZMod Q)) ^ 132 + (8 : ℕ) / Fintype.card K) *
+      (Fintype.card (ZMod Q) : ℝ) ^ (v1Compiled K S coords T).midSize =
+      ((v1MidDensity * (Q : ℚ) ^ 164 : ℚ) : ℝ) := by
+    rw [hrad, v1Compiled_midSize, card_v1Field, card_v1Challenge K coords, v1MidDensity]
+    push_cast
+    ring
+  have hnonneg : (0 : ℝ) ≤ ((v1MidDensity * (Q : ℚ) ^ 164 : ℚ) : ℝ) := by
+    rw [v1MidDensity]
+    positivity
+  unfold CompiledStep.midBound
+  generalize ((((2 ^ 23 - (v1Compiled K S coords T).step.radius - 1 : ℕ) : ℝ) / (2 ^ 23 : ℕ)) ^ 132 *
+      (1 + (2 ^ 23 : ℝ) / Fintype.card (ZMod Q)) ^ 132 + (8 : ℕ) / Fintype.card K) *
+      (Fintype.card (ZMod Q) : ℝ) ^ (v1Compiled K S coords T).midSize = X at hcast ⊢
+  constructor
+  · rw [← Rat.cast_le (K := ℝ), Rat.cast_natCast, ← hcast]
+    exact Nat.floor_le (hcast ▸ hnonneg)
+  · rw [← Rat.cast_lt (K := ℝ), Rat.cast_add, Rat.cast_natCast, Rat.cast_one, ← hcast]
+    exact Nat.lt_floor_add_one X
+
+end Bounds
+
+theorem v1Compiled_verifyCalls :
+    (v1Compiled K S coords T).verifyCalls 12 = (69 * κ + 467) / 12 + 5550 := by
+  have hpath : ∀ n d : ℕ, hashCalls 12 n d = (n - 1) / 12 + (d + 12 - 1) / 12 := fun n d =>
+    hashCalls_eq (by norm_num) n d
+  rw [CompiledStep.verifyCalls, CompiledStep.transcriptCalls, SpongeTree.pathCalls,
+    SpongeTree.pathCalls, CompiledStep.headAbsorb, v1Compiled_headSize, v1Compiled_midSize]
+  simp only [hpath, pairCalls]
+  change (65 * κ + 4 + 1 * (4 + (23 + 1 + 25 + κ + 1) * 4) + 65 * 4 - 1) / 12 +
+      (6532 + 12 - 1) / 12 + 7 * (((33 + 1) * 4 - 1) / 12 + (4 + 12 - 1) / 12) +
+      ((4 + 2 * 4 - 1) / 12 + (164 + 12 - 1) / 12) +
+      23 * ((3 * 4 - 1) / 12 + (4 + 12 - 1) / 12) +
+      132 * ((65 - 1) / 12 + (4 + 12 - 1) / 12 + 15 * ((3 * 4 - 1) / 12 + (4 + 12 - 1) / 12)) +
+      132 * 1 * ((4 - 1) / 12 + (4 + 12 - 1) / 12 +
+        15 * ((3 * 4 - 1) / 12 + (4 + 12 - 1) / 12)) = _
+  omega
+
+/-- A path of the fresh tree costs 21 calls of the permutation, and a path of the accumulators'
+tree 16: the leaf's hash, of 6 calls and of 1, and 15 node hashes of one call each. -/
+theorem v1Compiled_pathCalls :
+    (v1Compiled K S coords T).fresh.pathCalls 12 (v1Compiled K S coords T).freshHeight = 21 ∧
+      (v1Compiled K S coords T).acc.pathCalls 12 (v1Compiled K S coords T).accHeight = 16 := by
+  have hpath : ∀ n d : ℕ, hashCalls 12 n d = (n - 1) / 12 + (d + 12 - 1) / 12 := fun n d =>
+    hashCalls_eq (by norm_num) n d
+  simp only [SpongeTree.pathCalls, hpath]
+  change (65 - 1) / 12 + (4 + 12 - 1) / 12 + 15 * ((3 * 4 - 1) / 12 + (4 + 12 - 1) / 12) = 21 ∧
+    (4 - 1) / 12 + (4 + 12 - 1) / 12 + 15 * ((3 * 4 - 1) / 12 + (4 + 12 - 1) / 12) = 16
+  norm_num
+
+theorem v1Compiled_verify_queryBound [DecidableEq K] (x : (v1Compiled K S coords T).Statement)
+    (new : AccInstance (v1Compiled K S coords T).acc.Digest K 25 κ 23)
+    (π : (v1Compiled K S coords T).Proof) :
+    ((v1Compiled K S coords T).verify (r := 12) x new π).QueryBound
+      ((69 * κ + 467) / 12 + 5550) := by
+  rw [← v1Compiled_verifyCalls K S coords T]
+  exact CompiledStep.verify_queryBound _ (by norm_num) (v1Compiled_acc K S coords T).2.2.2
+    (by rw [v1Compiled_midSize]; norm_num) x new π
+
+/-- At `κ = 4 + 4` public elements, the two states of a step circuit, the verifier calls the
+permutation at most 5634 times. -/
+theorem v1VerifyCalls_state : (69 * (4 + 4) + 467) / 12 + 5550 = 5634 := by norm_num
+
+/-- At `κ = 17` public elements the verifier calls the permutation at most 5686 times. -/
+theorem v1VerifyCalls_rank : (69 * 17 + 467) / 12 + 5550 = 5686 := by norm_num
+
+/-! ## The densities of the four squeezes -/
+
+/-- The mid squeeze's bad lists, `⌊v1MidDensity · q^164⌋`. -/
+noncomputable def v1MidBound : ℕ := ⌊v1MidDensity * (Q : ℚ) ^ 164⌋₊
+
+theorem v1MidDensity_nonneg : 0 ≤ v1MidDensity := by
+  rw [v1MidDensity]
+  positivity
+
+theorem v1Compiled_midBound_eq [Fintype K] : (v1Compiled K S coords T).midBound = v1MidBound :=
+  ((Nat.floor_eq_iff (mul_nonneg v1MidDensity_nonneg (by positivity))).mpr
+    (v1Compiled_midBound K S coords T)).symm
+
+/-- The head squeeze: 1,633 draws of density `1/q^4` each, below `2^-245`. -/
+theorem v1HeadDensity : (1633 : ℚ) / (Q ^ 4 : ℕ) < 1 / 2 ^ 245 := by
+  rw [Params.v1Modulus_eq]
+  norm_num
+
+/-- A round of the first sum-check: `(33 + 2^29)/q^4`, below `2^-226`. -/
+theorem v1RoundDensity : ((33 + 2 ^ 29 : ℕ) : ℚ) / (Q ^ 4 : ℕ) < 1 / 2 ^ 226 := by
+  rw [Params.v1Modulus_eq]
+  norm_num
+
+/-- The mid squeeze: between `2^-121` and `3/4 · 2^-120`, the shift queries' miss. -/
+theorem v1MidDensity_bounds : 1 / 2 ^ 121 < v1MidDensity ∧ v1MidDensity < 3 / 4 * (1 / 2 ^ 120) := by
+  rw [v1MidDensity, Params.v1Modulus_eq]
+  constructor <;> norm_num
+
+/-- A round of the second sum-check: `2/q^4`, below `2^-254`. -/
+theorem v1FinalDensity : (2 : ℚ) / (Q ^ 4 : ℕ) < 1 / 2 ^ 254 := by
+  rw [Params.v1Modulus_eq]
+  norm_num
+
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_code
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_freshLeaves
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_accLeaves
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1TreeHeight_least
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_fresh
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_acc
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_headSize
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_midSize
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_width
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_blocks
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_val
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.card_v1Field
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.card_v1Rate
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.card_v1Capacity
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.card_v1Block
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.card_v1Challenge
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_room
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_headBound
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_roundBound
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_midBound
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_verifyCalls
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_pathCalls
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_verify_queryBound
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1VerifyCalls_state
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1VerifyCalls_rank
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1MidDensity_nonneg
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1Compiled_midBound_eq
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1HeadDensity
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1RoundDensity
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1MidDensity_bounds
+#audit_axioms ProtogaLattice.Tests.AccumulationCompiledV1.v1FinalDensity
+
+end ProtogaLattice.Tests.AccumulationCompiledV1

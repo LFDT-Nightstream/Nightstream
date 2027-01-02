@@ -11,6 +11,7 @@ status=0
 fail() { echo "[check] $1" >&2; status=1; }
 
 python3 scripts/key30_bytes.py --check || fail "registered verifier key differs from key30.vk"
+python3 scripts/opening_rows.py --check || fail "a pinned opening row differs from vectors/opening_rows"
 
 build_inputs="$(find scripts -type f \( -name '*.py' -o -name '*.sh' \) ! -path scripts/check.sh)"
 if grep -nHE 'SUPERNEO_FORMAL|SuperNeo-deprecated|akita-fresh-superneo|akita-schedule-checks[.]patch|pgl-memory-run|akita296|AkitaModel|check_fresh_akita' \

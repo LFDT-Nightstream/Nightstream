@@ -5,8 +5,10 @@ The decision records, the errata, TRUST.md, AUDIT.md, SPEC.md and the READMEs ci
 declarations and modules in backticks, and every vector file lists the theorems behind it. A
 rename leaves such a citation dead without any build failing. This script checks each against the
 declarations and modules of the built package. A backticked token matches if it is a suffix at a
-dot of a declaration's name (so
-`V1LaneBindKnowledge` matches `ProtogaLattice.Tests.LaneStep.V1LaneBindKnowledge`), the last two
+dot of a declaration's name or of a name that an `export` gives one (so
+`V1LaneBindKnowledge` matches `ProtogaLattice.Tests.LaneStep.V1LaneBindKnowledge`, and
+`OpenSecurity.two_slot_direct_close_transfer` matches the export of
+`ProtogaLattice.Exec.IVC.LaneTwoSlotIVC.two_slot_direct_close_transfer`), the last two
 or more components of a module's name (`Security.Oracle.Collision`), the last name of a component or a test module
 (`Claims`, `ExecHash`), or dot notation on a declaration that resolves in its namespace
 (`Params.v1.laneRoundList` is `Params.laneRoundList` on `Params.v1`). A vector file's theorem
@@ -56,6 +58,8 @@ EXTERNAL = {
     "signed_divrem_base2", "Lifecycle.BoundedDepth.SlotData", "slotDigest", "keyWidth",
     "Refresh.knowledge_of_sourceHolds", "reverse_extracts",
     "Backend", "SPI_VERSION", "open_refresh", "refresh_step_time",
+    "derive_transcript_grinding_plan_from_public_shape", "expanded_schedule_proof_bound",
+    "nonce_max_bytes", "opening_differential",
     "prove_refresh", "verify_refresh", "ivc_refresh_assembly_is_leans", "sis_l2",
     "PiRlcSampler.sample", "PiRlcSampler.distance_lt", "distance_lt", "decode_pi_rlc_coefficients", "generate_matrix_partial",
     "FinalVerifier.AkitaKnowledge", "FinalVerifier.real_soundness", "FinalHistory.real_soundness",
@@ -68,14 +72,21 @@ REMOVED = {
     "CloseBlock.v1Lane_sound",
     "CompactLane.Direct.smallCreate_checkpoint_bound",
     "CompressStackError",
+    "DirectCloseCoin.seeded_no_run_of_terms",
     "FPrimeV1",
     "MemoryGame",
     "MemoryRunLink",
     "MemoryStepInvoke",
+    "RDirectCloseAccSeededFor",
     "RefreshStepTreeSS",
+    "Restorer.exists_computes",
     "StackFPrimeSized",
     "StackFPrimeV1",
+    "TwoAccumulator.direct_close_coin_seeded_prover_open",
     "V1BoundedChain",
+    "V1RDirectCloseAccSeeded",
+    "V1RDirectCloseAccSeededNonVacuous",
+    "V1RDirectCloseAccSeededTen",
     "V1RefreshErrors",
     "V1RefreshNumbers",
     "V1StackBindArithmetic",
@@ -83,11 +94,23 @@ REMOVED = {
     "V1StackSizes",
     "WholeRun.registered_checkpoint_bound",
     "WholeRun.registered_ideal_sound",
+    "accepting_wire_nonempty",
+    "poseidon_terms_seeded_false_of_family",
+    "poseidon_terms_seeded_of_all_but",
+    "poseidon_terms_seeded_two",
+    "rDirectCloseAccSeeded_of",
     "refresh_of_zeros",
+    "revealing_wire_nonempty",
+    "seededTerms",
+    "seededTerms_le_two",
+    "tabled_wire_isEmpty",
+    "two_slot_direct_close_poseidon_terms_seeded",
+    "two_slot_direct_close_poseidon_terms_seeded.mono",
     "wholeRun_bad_frequency_v1",
     "wholeRun_complete",
     "wholeRun_round",
     "wholeRun_sound",
+    "wire_isEmpty_of_tables",
 }
 HISTORY = [*sorted((REPO / "paper" / "decisions").glob("DR-*.md")), REPO / "paper" / "recursion-costs.md"]
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_'.]*[A-Za-z0-9_']")
@@ -102,6 +125,8 @@ open Lean in
   let out ← IO.FS.Handle.mk {output} .write
   for (n, _) in (← getEnv).constants.toList do
     unless n.isInternal do out.putStrLn n.toString
+  let aliases ← IO.FS.Handle.mk {aliases} .write
+  for (n, _) in (getAliasState (← getEnv)).toList do aliases.putStrLn n.toString
 """
 
 
@@ -116,14 +141,17 @@ def known_names():
     with tempfile.TemporaryDirectory() as temp:
         names = Path(temp) / "names.txt"
         source = Path(temp) / "ListNames.lean"
-        source.write_text(LIST.format(imports=imports, output=json.dumps(str(names))))
+        aliases = Path(temp) / "aliases.txt"
+        source.write_text(LIST.format(imports=imports, output=json.dumps(str(names)),
+                                      aliases=json.dumps(str(aliases))))
         r = subprocess.run(["lake", "env", "lean", str(source)], cwd=ROOT, text=True, capture_output=True)
         if r.returncode != 0:
             sys.exit(f"doc_names: listing the declarations failed (run `lake build ProtogaLatticeTests` "
                      f"first?):\n{r.stdout}{r.stderr}")
         full = set(names.read_text().split())
+        exported = set(aliases.read_text().split())
     suffixes = set()
-    for n in full:
+    for n in full | exported:
         parts = n.split(".")
         suffixes.update(".".join(parts[i:]) for i in range(len(parts)))
     modules = set()
@@ -175,6 +203,7 @@ def vector_names():
 
 def self_test(suffixes, modules):
     cases = {"V1LaneBindKnowledge": True, "Params.v1.laneRoundList": True,
+             "OpenSecurity.two_slot_direct_close_transfer": True,
              "Security.Oracle.Collision": True,
              "Transcript.FiatShamir.Seeded": True, "Claims": True, "ExecHash": True,
              "Params.v1.noSuchField": False, "Setup": False,

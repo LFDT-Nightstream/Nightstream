@@ -1,0 +1,39 @@
+import ProtogaLattice.Proofs.Accumulation.Hash.WeightStructure
+import tests.Meta.AxiomAudit
+
+/-! # Axiom audit for the structure of the weight tables: which of them a sum-check can replace -/
+
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.powerWeight_not_bitProduct
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mleVal_powerWeight_symm
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.eval_powerExt
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.eval_cube_powerExt
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.degreeOf_powerExt_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.eval_powerSummand
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.sum_powerWeight_eq_cubeSum
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.degreeOf_powerSummand_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.powerForm_sumcheck_count
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.eval_tableSummand
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.sum_eq_cubeSum_tableSummand
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.degreeOf_tableSummand_le
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.tableForm_sumcheck_count
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.mleVal_spotTable
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.powerWeightOneC_val
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.powerWeightOneC_muls
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.spotSumC_val
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.spotSumC_muls
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.spotExtC_val
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.spotExtC_muls
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.zipWith_range_ofFn
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.extFactorC_val
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.tail_map_range
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.extLoopC_val
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.prod_extFactors
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.powerExtC_val
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.extFactorC_muls
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.extLoopC_muls
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.extLoopC_length
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.powerExtC_muls
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.powerExt_muls_21
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.powerExt_muls_25
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.spotExt_muls_132
+#audit_axioms ProtogaLattice.Protocols.HashAccumulation.spotExt_muls_140

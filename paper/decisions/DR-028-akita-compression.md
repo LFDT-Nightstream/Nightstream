@@ -112,7 +112,9 @@ original wire kinds 9 and 10 have since retired.
 1. The dependency exception was approved 2026-11-18. Compression adds
    Akita, Jolt's field crate and Rayon. Akita sets Rust 1.99.1.
 2. Akita's Fiat-Shamir proof covers the classical random-oracle model.
-   The quantum case remains open (Theorem 3.10 and §14).
+   The quantum case remains open (ePrint 2026/1983, revision of 2026-11-23:
+   Theorem 10.46 for the scheme, Theorem 10.45 for the composition, Theorem 3.10
+   for the generic special-soundness lemma, and §14).
 3. Akita 0.1.0 was unaudited at the pinned revision.
 4. Concrete opening knowledge for the shipped verifier remains open.
 5. The 2026-11-19 wasm32 build failed because `1usize << 52` in

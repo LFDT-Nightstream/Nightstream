@@ -140,6 +140,29 @@ theorem logged (g : Game α) (p : Pos g) (log : Log α) {a : α} (walked : walk 
 
 end RestorationPath
 
+/-- **A counted path ends where the game ends.** If every end of the game has `P`, so does the
+result of any path that the log counts. -/
+theorem walk_ends {P : α → Prop} {log : Log α} (g : Game α) :
+    ∀ (p : Pos g) (a : α), g.Ends P → walk log g p = some a → P a := by
+  induction g with
+  | pure b =>
+      intro p a ends equal
+      simp only [walk, Option.some.injEq] at equal
+      exact equal ▸ ends
+  | draw C bad next ih =>
+      intro p a ends equal
+      match p with
+      | none => simp [walk] at equal
+      | some ⟨c, p⟩ =>
+          simp only [walk] at equal
+          split_ifs at equal with logged
+          exact ih c p a (ends c) equal
+  | recv M next ih =>
+      intro p a ends equal
+      match p with
+      | none => simp [walk] at equal
+      | some ⟨m, p⟩ => exact ih m p a (ends m) equal
+
 theorem MinDraws.walk_le {g : Game α} {n : ℕ} {P : α → Prop} (minimum : MinDraws g n P)
     (log : Log α) (p : Pos g) {a : α} (walked : walk log g p = some a) (yes : P a) : n ≤ log.length := by
   obtain ⟨many,sub⟩ := RestorationPath.logged g p log walked minimum yes
